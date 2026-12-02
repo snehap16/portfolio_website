@@ -373,7 +373,7 @@
         <p class="choice-sub" id="choice-sub"></p>
         <div class="choices" id="choices"></div>
         <button type="button" class="link-btn" id="save-progress-onboard" hidden>Save progress</button>
-        <button type="button" class="link-btn" id="guide-toggle" aria-controls="home-guide" aria-expanded="false">Click to know how Writers Lab works</button>
+        <button type="button" class="link-btn" id="guide-toggle" aria-controls="home-guide" aria-expanded="false">How Writers Lab works</button>
         <section class="home-guide" id="home-guide" hidden aria-labelledby="home-guide-title">
             <h2 id="home-guide-title">How Writers Lab works</h2>
             <p class="home-guide-intro">Practice technical-writing skills with focused prompts, realistic scenarios, and clear scoring rules.</p>
@@ -470,7 +470,7 @@
 /* ---------- helpers for rule-based checks ---------- */
 const words = (t) => (t.trim().match(/\S+/g) || []);
 const wc = (t) => words(t).length;
-const sentences = (t) => t.split(/(?<=[.!?])\s+/).filter((s) => s.trim());
+const sentences = (t) => t.split(/(?<=[.!?])\s+|\n+/).filter((s) => s.trim());
 const lines = (t) => t.split(/\n/).map((l) => l.trim()).filter(Boolean);
 const has = (re) => (t) => re.test(t);
 const hasNot = (re) => (t) => !re.test(t);
@@ -1294,6 +1294,1222 @@ PROBLEMS.push(
     }
 );
 
+/* ---------- 100-question curriculum expansion ---------- */
+PROBLEMS.push(
+    Q("c-001", "Active Voice & Direct Imperative", "Concise writing", "Easy", "Identify the sentence that correctly follows the Microsoft Writing Style Guide by using active voice and direct imperative phrasing.", ["The configuration file must be modified by the administrator before the service is restarted.", "Before restarting the service, the administrator should modify the configuration file.", "Modify the configuration file before you restart the service.", "Restarting the service requires that the configuration file is modified by you first."], 2, "Uses direct imperative (\"Modify\") and second-person context (\"you restart\") , avoiding passive constructions."),
+    {
+        id: "c-002", title: "Eliminating Passive Voice", cat: "Concise writing", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Max 15 words. Active voice imperative. No passive verbs (is/was/been).",
+        source: "The deployment script was executed by the cloud administrator, after which the database server\nwas restarted by the system.", hint: "Target constraints: Max 15 words. Active voice imperative. No passive verbs (is/was/been).",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["No passive constructions (is/was/were/been + verb-ed)", hasNot(/\b(is|was|were|been|be)\s+\w+ed\b/i)],
+            ["Mentions deployment script and database server", (t) => /deployment script/i.test(t) && /database server/i.test(t)],
+            ["Uses active imperative verbs (execute/run and restart)", (t) => /execute|run/i.test(t) && /restart/i.test(t)]
+        ],
+        model: "Execute the deployment script, and then restart the database server."
+    },
+    Q("c-003", "Nominalization Removal", "Concise writing", "Easy", "Which revision removes the nominalization (hidden verb) to make the instructions direct? Original: \"Make a selection of the backup option to perform a restoration of the database.\"", ["Make a selection for backup to restore the database.", "Select the backup option to restore the database.", "Performing a restoration of the database requires selecting backup.", "Database restoration is performed by making a backup selection."], 1, "\"Select\" replaces \"Make a selection\", and \"restore\" replaces \"perform a restoration\"."),
+    {
+        id: "c-004", title: "Second Person Alignment", cat: "Concise writing", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Rephrase in second person (\"you\"). Exactly 1 sentence. No em-dashes. Max 18 words.",
+        source: "Users must make sure that one's API credentials are never exposed in public repositories by a developer.", hint: "Target constraints: Rephrase in second person (\"you\"). Exactly 1 sentence. No em-dashes. Max 18 words.",
+        checks: [
+            ["18 words or fewer", max(18)],
+            ["No em-dashes or en-dashes", hasNot(/[—–]/)],
+            ["Uses second person (you or your)", has(/\byou\b|\byour\b/i)],
+            ["Mentions API credentials and public repositories", (t) => /api credentials?/i.test(t) && /public repositor/i.test(t)]
+        ],
+        model: "Never expose your API credentials in public repositories."
+    },
+    Q("c-005", "Inclusive Pronoun Usage", "Grammar and style", "Easy", "Select the sentence that avoids gendered or non-inclusive pronouns while adhering to Microsoft Style.", ["Each developer must push his code to his feature branch.", "Every developer must push s/he code to their feature branch.", "Developers must push their code to their feature branches.", "A developer must push his/her code to the feature branch."], 2, "Pluralizing the subject (\"Developers... their\") cleanly avoids singular gendered pronouns without awkward constructions."),
+    {
+        id: "c-006", title: "Idempotency Plain Language Gloss", cat: "Concise writing", diff: "Medium", type: "write",
+        prompt: "Rewrite this following the constraints: Max 25 words. Define the concept inline without jargon.",
+        source: "Ensure idempotency when sending POST requests to the payment endpoint.", hint: "Target constraints: Max 25 words. Define the concept inline without jargon.",
+        checks: [
+            ["25 words or fewer", max(25)],
+            ["Avoids jargon (idempotency, POST, endpoint)", hasNot(/idempoten|\bpost\b|endpoint/i)],
+            ["Explains same result when submitted multiple times", (t) => /same result|identical/i.test(t) && /multiple|twice|again|repeat|retry/i.test(t)]
+        ],
+        model: "Ensure your payment request produces the same result even if you submit it multiple times."
+    },
+    Q("c-007", "Replacing Informal Tech Slang", "Concise writing", "Medium", "Which statement best replaces the technical jargon term \"spin up\" for formal enterprise documentation?", ["Spin up a new virtual machine in the cloud console.", "Provision a new virtual machine in the cloud console.", "Boot up and spin a new virtual machine in the cloud console.", "Instantiate and spin out a virtual machine."], 1, "\"Provision\" is standard enterprise terminology, whereas \"spin up\" is informal slang."),
+    {
+        id: "c-008", title: "Acronym Expansion & Simplification", cat: "Concise writing", diff: "Medium", type: "write",
+        prompt: "Rewrite this following the constraints: Max 2 sentences. Eliminate unexplained acronyms.",
+        source: "The TTL on the DNS record expired, causing a temporary 404 error until the CDN propagation\nfinished.", hint: "Target constraints: Max 2 sentences. Eliminate unexplained acronyms.",
+        checks: [
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["Avoids unexplained acronyms (TTL, DNS, CDN)", hasNot(/\b(TTL|DNS|CDN)\b/)],
+            ["Mentions temporary settings/error and normal recovery", (t) => /domain|settings?|error/i.test(t) && /normal|work|update/i.test(t)]
+        ],
+        model: "The temporary domain settings expired, causing a brief error. The site will work normally once network servers update."
+    },
+    Q("c-009", "UI Interaction Verbs", "UI/UX writing", "Easy", "When documenting a software interface, which phrase correctly describes an action according to Microsoft guidelines?", ["Click on the Submit button.", "Hit the Submit button.", "Select **Submit**.", "Press onto **Submit**."], 2, "Microsoft Style specifies \"Select\" for UI elements and bolding the UI label without appending \"button\"."),
+    {
+        id: "c-010", title: "Ambiguous Term Elimination", cat: "Concise writing", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Replace \"etc.\" / \"and so on\". Max 20 words.",
+        source: "The pipeline supports various languages such as Python, Java, Go, etc.", hint: "Target constraints: Replace \"etc.\" / \"and so on\". Max 20 words.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Removes “etc.” and “and so on”", hasNot(/\betc\.?|and so on/i)],
+            ["Mentions Python, Java, and Go", (t) => /python/i.test(t) && /java/i.test(t) && /\bgo\b/i.test(t)]
+        ],
+        model: "The pipeline supports languages including Python, Java, and Go."
+    },
+    Q("c-011", "List Parallelism & Mechanics", "Grammar and style", "Easy", "Identify the bulleted list that adheres to Microsoft Style formatting for parallel construction and punctuation.", ["• To create a repository. • Adding collaborators. • You can configure webhooks.", "• Create a repository. • Add collaborators. • Configure webhooks.", "• Create a repository, • Adding collaborators; • Configuring webhooks.", "• Creating a repository • Add collaborators • To configure webhooks"], 1, "Maintains parallel imperative verbs (\"Create\", \"Add\", \"Configure\") with consistent punctuation."),
+    {
+        id: "c-012", title: "Dash Replacement", cat: "Punctuation", diff: "Medium", type: "write",
+        prompt: "Rewrite this following the constraints: Remove all em-dashes (—) / en-dashes (–). Max 2 sentences.",
+        source: "The server configuration file—located in the `/etc/config` directory—contains sensitive API keys—\nhandle it with care.", hint: "Target constraints: Remove all em-dashes (—) / en-dashes (–). Max 2 sentences.",
+        checks: [
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["No em-dashes (—) or en-dashes (–)", hasNot(/[—–]/)],
+            ["Mentions configuration file, API keys, and handling with care", (t) => /config/i.test(t) && /api keys?/i.test(t) && /care/i.test(t)]
+        ],
+        model: "The server configuration file, located in the `/etc/config` directory, contains sensitive API keys. Handle this file with care."
+    },
+    Q("c-013", "Key Combination Formatting", "Grammar and style", "Easy", "How should keyboard shortcuts be formatted according to standard tech writing guidelines?", ["Press Control + Alt + Delete.", "Select CTRL-ALT-DEL.", "Press Ctrl+Alt+Delete.", "Press `CTRL` plus `ALT` plus `DELETE`."], 2, "Key names use Title Case without spaces around the plus sign (\"Ctrl+Alt+Delete\")."),
+    {
+        id: "c-014", title: "Inline Code Backticks", cat: "Grammar and style", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Format code inline. Exactly 1 sentence.",
+        source: "Run the npm install package command to install dependencies.", hint: "Target constraints: Format code inline. Exactly 1 sentence.",
+        checks: [
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Formats command in inline backticks (`npm install`)", has(/`[^`]+`/)],
+            ["Mentions npm install and dependencies", (t) => /npm install/i.test(t) && /dependencies/i.test(t)]
+        ],
+        model: "Run the `npm install` command to install dependencies."
+    },
+    Q("c-015", "Sentence-Opening Numerals", "Grammar and style", "Easy", "Which sentence correctly formats a number at the start of a sentence according to standard style guides?", ["12 servers were deployed to the secondary region.", "Twelve servers were deployed to the secondary region.", "12 of the servers were deployed to the secondary region.", "Deployment included 12 servers in region twelve."], 1, "Spell out numbers that begin a sentence, or rephrase to prevent starting with a numeral."),
+    {
+        id: "c-016", title: "Introductory Filler Stripping", cat: "Concise writing", diff: "Hard", type: "write",
+        prompt: "Rewrite this following the constraints: Lead with action in Sentence 1. Max 20 words. Strip meta filler.",
+        source: "Please note that it is strongly recommended that you backup your database before executing the\nmigration script to prevent data loss.", hint: "Target constraints: Lead with action in Sentence 1. Max 20 words. Strip meta filler.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["No filler (“please note”, “strongly recommended”)", hasNot(/please note|strongly recommended/i)],
+            ["Mentions backing up the database and migration script", (t) => /back ?up/i.test(t) && /database/i.test(t) && /migration/i.test(t)]
+        ],
+        model: "Back up your database before running the migration script to prevent data loss."
+    },
+    Q("c-017", "Wordiness Reduction", "Concise writing", "Medium", "Choose the option that eliminates wordiness while preserving exact technical meaning. Original: \"In spite of the fact that the server was rebooted, the application was unable to establish a connection.\"", ["Although the server rebooted, the application could not connect.", "Due to the server rebooting, the application failed connection attempts.", "The server was rebooted but nevertheless the application did not connect.", "Despite server reboot, no connection was established by the application."], 0, "\"Although\" replaces \"In spite of the fact that\", and \"could not connect\" replaces \"was unable to establish a connection\"."),
+    {
+        id: "c-018", title: "Redundant Phrase Compression", cat: "Concise writing", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Max 15 words. Single direct statement.",
+        source: "At this point in time, the system is undergoing maintenance activities.", hint: "Target constraints: Max 15 words. Single direct statement.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["No filler (“at this point in time”, “activities”)", hasNot(/at this point in time|activities/i)],
+            ["Mentions the system and maintenance", (t) => /system/i.test(t) && /maintenance/i.test(t)]
+        ],
+        model: "The system is currently undergoing maintenance."
+    },
+    Q("c-019", "Coverage-First Help Openings", "Concise writing", "Hard", "Which opening sentence adheres best to the \"Coverage-First / Direct Opening\" rule for user help topics?", ["In this document, we will discuss the steps required to configure SSO authentication.", "This guide provides an overview of Single Sign-On (SSO) and how to configure it.", "Configure Single Sign-On (SSO) authentication by setting up your Identity Provider (IdP) metadata.", "Single Sign-On is a popular protocol used across modern web applications today."], 2, "Jumps straight into the outcome without meta announcements (\"In this document...\", \"This guide...\")."),
+    {
+        id: "c-020", title: "Meta-Announcement Removal", cat: "Concise writing", diff: "Medium", type: "write",
+        prompt: "Rewrite this following the constraints: Max 12 words. Remove directional self-references.",
+        source: "The following table below lists all the supported CLI flags.", hint: "Target constraints: Max 12 words. Remove directional self-references.",
+        checks: [
+            ["12 words or fewer", max(12)],
+            ["No directional filler (“following”, “below”)", hasNot(/\bfollowing\b|\bbelow\b/i)],
+            ["Mentions table and CLI flags", (t) => /table/i.test(t) && /cli flags?/i.test(t)]
+        ],
+        model: "The table lists all supported CLI flags."
+    },
+    Q("c-021", "Feature Name Capitalization", "Grammar and style", "Medium", "Select the sentence that uses correct capitalization for platform names and generic terms.", ["Open the Cloud Console and navigate to the security settings tab.", "Open the cloud console and navigate to the Security Settings Tab.", "Open Cloud Console and navigate to **Security Settings**.", "Open cloud console and select security settings."], 2, "Proper product names use Title Case (\"Cloud Console\"); specific UI titles are bolded; generic descriptors remain lowercase."),
+    {
+        id: "c-022", title: "Latin Abbreviation Replacement", cat: "Concise writing", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Replace Latin abbreviations. Max 18 words.",
+        source: "Use a lightweight container, i.e., Docker or Alpine Linux, to run the test suite.", hint: "Target constraints: Replace Latin abbreviations. Max 18 words.",
+        checks: [
+            ["18 words or fewer", max(18)],
+            ["No Latin abbreviations (i.e., e.g.)", hasNot(/\bi\.e\.|\be\.g\./i)],
+            ["Mentions Docker, Alpine Linux, and test suite", (t) => /docker/i.test(t) && /alpine/i.test(t) && /test suite/i.test(t)]
+        ],
+        model: "Use a lightweight container, such as Docker or Alpine Linux, to run the test suite."
+    },
+    Q("c-023", "Explicit Link Text Standards", "Grammar and style", "Easy", "Which statement correctly applies cross-reference formatting according to standard style guides?", ["For more information, see Section 4.2 above.", "Refer to the link here to read about authentication.", "For details about authentication setup, see [Configure Authentication](https://example.com/auth).", "Click [here] to view the configuration guide."], 2, "Uses meaningful context link text (\"Configure Authentication\") rather than non-descriptive tokens (\"here\", \"above\")."),
+    {
+        id: "c-024", title: "Imperative Sentence Trimming", cat: "Concise writing", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Active imperative. Max 10 words.",
+        source: "The log files should be checked daily by the administrator.", hint: "Target constraints: Active imperative. Max 10 words.",
+        checks: [
+            ["10 words or fewer", max(10)],
+            ["No passive voice (“should be”)", hasNot(/should be/i)],
+            ["Mentions checking log files daily", (t) => /check/i.test(t) && /log files?/i.test(t) && /daily/i.test(t)]
+        ],
+        model: "Check the log files daily."
+    },
+    Q("c-025", "Condescending Word Elimination", "Concise writing", "Medium", "What is the primary reason to avoid using words like \"easy\", \"simple\", or \"obviously\" in technical documentation?", ["They increase word count unnecessarily.", "They make assumptions about user skill level and alienate users when steps fail.", "They violate automated XML schema rules.", "Microsoft Style Guide requires substituting \"effortless\"."], 1, "Subjective judgment words alienate users during troubleshooting and offer zero functional utility."),
+    Q("c-026", "REST Status Code Mapping", "API documentation", "Medium", "You are documenting an HTTP `POST /v1/users` endpoint. Which status code description is most accurate for a successful resource creation payload?", ["`200 OK`: The user was queried successfully.", "`201 Created`: The user resource was created successfully and returned in the response body.", "`204 No Content`: The user was created, but no response body is allowed.", "`202 Accepted`: The user profile will be created within 24 hours."], 1, "`201 Created` is the standard HTTP response code for successful RESTful resource creation returning body data."),
+    {
+        id: "c-027", title: "Markdown Parameter Table Construction", cat: "API documentation", diff: "Medium", type: "write",
+        prompt: "Rewrite as a Markdown table row with columns Field, Type, Required, and Description (max 30 words).",
+        source: "The field `user_id` is a 64-bit integer string. It is mandatory and uniquely identifies the account.", hint: "Target constraints: Format as Markdown table row. Columns: Field, Type, Required, Description. Max 30 words.",
+        checks: [
+            ["30 words or fewer", max(30)],
+            ["Uses Markdown table row syntax (| ... |)", has(/^\|.+\|$/m)],
+            ["Includes user_id, String, Required, and identifier description", (t) => /user_id/i.test(t) && /string/i.test(t) && /required/i.test(t) && /identifier|account/i.test(t)]
+        ],
+        model: "| user_id | String | Required | Unique 64-bit integer identifier for the account. |"
+    },
+    Q("c-028", "Documenting Nullable Schema Fields", "API documentation", "Medium", "When documenting a JSON request payload, how should null or omitted values be documented?", ["Omit the parameter entirely from the parameter table.", "Mark the field type as `Nullable` or explicit `Optional` with default fallback behavior.", "Add a footnote stating all fields can be blank.", "Write \"N/A\" inside the example JSON block."], 1, "Developer guides must state nullability and default fallback behaviors explicitly."),
+    {
+        id: "c-029", title: "400 Bad Request Status Description", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Write a concise HTTP 400 response code explanation for developer documentation.",
+        source: "", hint: "Target constraints: Max 20 words. 1-sentence description for 400 Bad Request.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Describes invalid JSON or missing required fields", (t) => /invalid|malformed/i.test(t) && /json|fields?|request/i.test(t)]
+        ],
+        model: "Returned when the request body contains invalid JSON or missing required fields."
+    },
+    Q("c-030", "HTTP Verb Selection", "API documentation", "Easy", "Which HTTP verb should be documented for an endpoint that applies partial modifications to a resource?", ["`PUT`", "`POST`", "`PATCH`", "`UPDATE`"], 2, "`PATCH` is defined for partial modifications; `PUT` replaces the resource completely."),
+    {
+        id: "c-031", title: "SDK Quickstart Step Sequence", cat: "API documentation", diff: "Medium", type: "write",
+        prompt: "Create a sequential initialization list for a software library SDK.",
+        source: "", hint: "Target constraints: 3-step numbered Markdown list. Imperative active verbs only.",
+        checks: [
+            ["3 numbered steps", (t) => stepsOf(t).length === 3],
+            ["Every step starts with a verb", verbFirst],
+            ["Uses inline code backticks (`...`)", has(/`[^`]+`/)],
+            ["Covers install, API credentials/env, and initialize", (t) => /install/i.test(t) && /api|credential|env/i.test(t) && /initialize/i.test(t)]
+        ],
+        model: "1. Install the SDK package using `npm install @sdk/core`.\n2. Export your API credentials into your environment variables.\n3. Call `client.initialize()` in your application entry file."
+    },
+    Q("c-032", "Inline Code Comment Best Practices", "API documentation", "Medium", "Where should inline code comments be placed in developer documentation code snippets?", ["At the end of every single line to explain syntax.", "Above the relevant block of code, explaining **why** the logic is implemented rather than restating syntax.", "Inside a footnote beneath the code fence.", "Code snippets should never contain comments."], 1, "Code comments belong directly above the code block and focus on context/intent rather than syntax repetition."),
+    {
+        id: "c-033", title: "Code Snippet Lead-In Cleaning", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Max 15 words. Direct imperative lead-in.",
+        source: "This code snippet shows how a user can initialize the authentication client.", hint: "Target constraints: Max 15 words. Direct imperative lead-in.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["No meta announcement (“this code snippet shows”)", hasNot(/code snippet shows|this example/i)],
+            ["Mentions initializing the client and API key", (t) => /initializ/i.test(t) && /client/i.test(t) && /api key/i.test(t)]
+        ],
+        model: "Initialize the authentication client using your API key."
+    },
+    Q("c-034", "Handling Hardcoded Credentials in Examples", "API documentation", "Easy", "What is the best practice for handling hardcoded credentials in published SDK code examples?", ["Use real sandbox keys so developers can copy-paste and test immediately.", "Use uppercase placeholders like `YOUR_API_KEY` or environment variables (`process.env.API_KEY`).", "Leave the field string completely empty `\"\"`.", "Use `12345678` as a generic numeric string."], 1, "Explicit uppercase placeholders prevent credential leaks while signaling required developer inputs."),
+    {
+        id: "c-035", title: "Environment Variable Instructions", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Document how to store API secrets securely in local environment files.",
+        source: "", hint: "Target constraints: Max 2 sentences. Max 25 words.",
+        checks: [
+            ["25 words or fewer", max(25)],
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["Mentions API_SECRET, .env, and not committing credentials", (t) => /API_SECRET/.test(t) && /\.env/.test(t) && /never commit|version control/i.test(t)]
+        ],
+        model: "Set the `API_SECRET` variable in your `.env` file. Never commit credentials to version control."
+    },
+    Q("c-036", "API Error Reference Schema", "API documentation", "Medium", "Which table structure is most effective for an API Error Reference page?", ["Error Code | HTTP Status | Root Cause | Resolution Step", "Number | Message | Notes", "Error | Solution", "HTTP Status | Description"], 0, "Developers require explicit error identifiers, HTTP status mappings, causes, and actionable fix steps."),
+    {
+        id: "c-037", title: "Rate Limit Troubleshooting Step", cat: "API documentation", diff: "Medium", type: "write",
+        prompt: "Write a troubleshooting step for error code `RATE_LIMIT_EXCEEDED`.",
+        source: "", hint: "Target constraints: Max 20 words. Include technical remediation.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Mentions reducing frequency or exponential backoff", has(/frequency|exponential backoff|throttl|back off/i)],
+            ["Mentions retrying the request", has(/retr(y|ying)/i)]
+        ],
+        model: "Reduce your request frequency or implement exponential backoff before retrying the request."
+    },
+    Q("c-038", "401 vs 403 HTTP Error Distinction", "API documentation", "Medium", "How should authorization failures (`403 Forbidden`) be distinguished from authentication failures (`401 Unauthorized`) in developer guides?", ["`401` means credentials are missing or invalid; `403` means credentials are valid, but permissions are insufficient.", "`401` is for database errors; `403` is for network drops.", "They are identical and can be combined into one row.", "`401` applies to SDKs; `403` applies to REST calls."], 0, "401 handles identity verification failure; 403 handles access permission restriction."),
+    {
+        id: "c-039", title: "End-User Friendly Error Translation", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Max 12 words. Actionable user message without system code exposure.",
+        source: "FATAL ERROR: Null Pointer Exception in Auth Subsystem 0x8004.", hint: "Target constraints: Max 12 words. Actionable user message without system code exposure.",
+        checks: [
+            ["12 words or fewer", max(12)],
+            ["No hex codes or internal stack traces", hasNot(/0x[0-9a-f]+|stack|exception|err_/i)],
+            ["Mentions authentication/sign-in and a next action", (t) => /auth|sign[- ]?in/i.test(t) && /refresh|contact|support|try again/i.test(t)]
+        ],
+        model: "Authentication failed. Refresh the page or contact support if issue persists."
+    },
+    Q("c-040", "Automating Error Doc Sync", "API documentation", "Hard", "Which strategy best prevents stale error-code documentation across fast-moving engineering releases?", ["Manually update Markdown pages after every deployment.", "Autogenerate error reference pages from source code definitions via Docs-as-Code CI/CD pipelines.", "Stop introducing new error codes in code.", "Track error definitions in Jira tickets."], 1, "Single-source auto-generation integrated into CI/CD guarantees synchronization between code and docs."),
+    {
+        id: "c-041", title: "Property Description Writing", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Write a JSON Schema description for property `email _address`.",
+        source: "", hint: "Target constraints: Max 15 words. Document schema parameter.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["Mentions primary contact email and notifications or login", (t) => /email/i.test(t) && /notification|login|sign[- ]?in/i.test(t)]
+        ],
+        model: "Primary contact email address used for system notifications and login."
+    },
+    Q("c-042", "OpenAPI 3.0 Reusable Schemas", "API documentation", "Medium", "In an OpenAPI 3.0 specification, where should reusable schema data models be declared?", ["Under `paths.schemas`", "Under `components.schemas`", "Under `info.definitions`", "Inside the root `$ref` key"], 1, "OpenAPI 3.0 defines `components.schemas` for reusable data objects (Swagger 2.0 used `definitions`)."),
+    {
+        id: "c-043", title: "OpenAPI JSON Pointer References", cat: "API documentation", diff: "Medium", type: "write",
+        prompt: "Write the YAML pointer statement.",
+        source: "", hint: "Target constraints: Write single-line YAML `$ref` targeting a `User` model inside components.",
+        checks: [
+            ["Single-line YAML $ref syntax", has(/^`?\$ref:\s*['"]#\/components\/schemas\/User['"]`?$/)],
+            ["Targets #/components/schemas/User", has(/#\/components\/schemas\/User/)]
+        ],
+        model: "`$ref: '#/components/schemas/User'`"
+    },
+    Q("c-044", "Purpose of `operationId`", "API documentation", "Hard", "What is the functional purpose of the `operationId` field in an OpenAPI endpoint specification?", ["Displays the main document header in HTML portals.", "Provides a unique identifier used by SDK client generators to name SDK class methods.", "Names the internal database table.", "Assigns security permissions to the API endpoint."], 1, "Automated SDK client generators use `operationId` to name function signatures (e.g., `getUserById()`)."),
+    {
+        id: "c-045", title: "Pagination Query Parameter Docs", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Document the `limit` query string parameter.",
+        source: "", hint: "Target constraints: Max 18 words. Specify limit and ceiling.",
+        checks: [
+            ["18 words or fewer", max(18)],
+            ["Mentions records per page and maximum 100", (t) => /per page|page/i.test(t) && /100/.test(t)]
+        ],
+        model: "Number of records to return per page. Maximum value is 100."
+    },
+    Q("c-046", "Webhook Payload Verification Docs", "API documentation", "Hard", "You need to document webhook payload signatures for security verification. Which detail is critical?", ["The HTTP status code of the webhook listener.", "The cryptographic hashing algorithm used (e.g., HMAC-SHA256) and the signature header name.", "The CSS formatting of the portal.", "The server query response time."], 1, "Signature validation requires specifying the hashing algorithm, key context, and custom HTTP header name."),
+    {
+        id: "c-047", title: "API Deprecation Notice", cat: "API documentation", diff: "Medium", type: "write",
+        prompt: "Draft a deprecation warning callout for endpoint `/v1/orders`.",
+        source: "", hint: "Target constraints: Max 2 sentences. Specify sunset date and migration path.",
+        checks: [
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["Mentions v1/orders, December 31, and v2/orders", (t) => /v1\/orders/.test(t) && /december 31/i.test(t) && /v2\/orders/.test(t)],
+            ["States deprecation/retirement and migration", (t) => /deprecat|retire|sunset/i.test(t) && /migrat|switch|use/i.test(t)]
+        ],
+        model: "Endpoint `v1/orders` is deprecated and will be retired on December 31. Migrate to `v2/orders`."
+    },
+    Q("c-048", "Documenting Idempotent REST Behavior", "API documentation", "Hard", "How should idempotent operations be documented for API consumers?", ["Explain that retrying calls creates duplicate payload records.", "State that safe re-execution produces identical system state without unintended side effects.", "Note that idempotent calls bypass token security.", "Classify the endpoint as read-only."], 1, "Idempotency guarantees safe retry operations without generating duplicate actions."),
+    {
+        id: "c-049", title: "Bearer Authorization Header Formatting", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Document authorization header passing syntax.",
+        source: "", hint: "Target constraints: Max 1 sentence. Code fence format for token syntax.",
+        checks: [
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Uses inline code formatting (`Authorization: Bearer <TOKEN>`)", has(/`[^`]*Authorization:\s*Bearer\s+<[^>]+>[^`]*`/i)],
+            ["Mentions request header and Bearer token", (t) => /header/i.test(t) && /bearer/i.test(t)]
+        ],
+        model: "Include your API token in the request header using `Authorization: Bearer <TOKEN>`."
+    },
+    Q("c-050", "Value of OpenAPI Response Examples", "API documentation", "Medium", "What is the primary benefit of embedding explicit response payload examples in OpenAPI specifications?", ["Enables automated mock servers and interactive UI portals to display real sample data structures.", "Expands document file size for web indexing.", "Replaces parameter descriptions entirely.", "Bypasses input validation rules."], 0, "Response samples power interactive tools (e.g., Redoc, Swagger UI) and automated testing mock servers."),
+    Q("c-051", "DITA Topic Type Selection", "Content strategy", "Medium", "A technical writer is creating a document that outlines step-by-step instructions to configure a firewall rule. Which DITA topic type must be used?", ["Concept (<concept>)", "Reference (<reference>)", "Task (<task>)", "Glossary (<glossentry>)"], 2, "Procedural step-by-step documentation belongs exclusively inside a <task> topic model."),
+    {
+        id: "c-052", title: "Content Topic Categorization Analysis", cat: "Content strategy", diff: "Medium", type: "write",
+        prompt: "Content: \"A JWT consists of three parts: Header, Payload, and Signature. It provides stateless authentication across distributed services.\"",
+        source: "", hint: "Target constraints: Classify content into Concept, Task, or Reference. 1 sentence reason.",
+        checks: [
+            ["1–2 sentences", (t) => sentences(t).length >= 1 && sentences(t).length <= 2],
+            ["Classifies as Concept (not Task or Reference)", (t) => /^concept\b/i.test(t.trim())],
+            ["Explains it provides background/conceptual information", has(/background|architectural|explanation|how something works/i)]
+        ],
+        model: "Concept. It provides background architectural explanations rather than actionable steps or data lookup tables."
+    },
+    Q("c-053", "Forbidden Elements in DITA Reference Topics", "Content strategy", "Hard", "Which content element is forbidden inside a pure DITA <reference> topic model?", ["Syntax breakdown tables", "Procedural task steps (<steps>)", "Property definition tables (<properties>)", "API payload samples"], 1, "DITA segregates reference facts from procedural instructions (<steps> belong only in <task>)."),
+    {
+        id: "c-054", title: "DITA Task Title Alignment", cat: "Content strategy", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Max 6 words. Imperative task title format.",
+        source: "Understanding How to Install the SSL Certificate", hint: "Target constraints: Max 6 words. Imperative task title format.",
+        checks: [
+            ["6 words or fewer", max(6)],
+            ["No gerunds (-ing words)", hasNot(/\b\w+ing\b/i)],
+            ["Mentions installing the SSL certificate", (t) => /install/i.test(t) && /ssl/i.test(t) && /certificate/i.test(t)]
+        ],
+        model: "Install the SSL Certificate"
+    },
+    Q("c-055", "DITA Map Structuring", "Content strategy", "Medium", "In DITA map architecture, what tag is used to create hierarchical relationships between topics without duplicating content?", ["<topicref>", "<section>", "<xref>", "<conref>"], 0, "<topicref> links standalone XML files to construct TOC trees inside DITA maps."),
+    Q("c-056", "Heading Level Accessibility Violation", "Content strategy", "Easy", "Identify the heading structure that violates logical Markdown accessibility hierarchy rules.", ["`# Title` -> `## Section 1` -> `### Sub-section 1.1`", "`# Title` -> `### Section 1` -> `## Sub-section 1.1`", "`# Title` -> `## Section 1` -> `## Section 2`", "`## Section 1` -> `### Sub-section 1.1` -> `### Sub-section 1.2`"], 1, "Skips H2 (`##`) and jumps directly from H1 (`#`) to H3 (`###`) , breaking assistive navigation trees."),
+    {
+        id: "c-057", title: "Task Heading Optimization", cat: "Content strategy", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Max 6 words. Convert nominalization to active heading.",
+        source: "System Backup Execution Procedures", hint: "Target constraints: Max 6 words. Convert nominalization to active heading.",
+        checks: [
+            ["6 words or fewer", max(6)],
+            ["No nominalizations (execution, procedures)", hasNot(/execution|procedures?/i)],
+            ["Starts with active verb (Back up) and mentions system", (t) => /^back\s+up\b/i.test(t.trim()) && /system/i.test(t)]
+        ],
+        model: "Back Up Your System"
+    },
+    Q("c-058", "Paragraph Chunking Rules", "Content strategy", "Easy", "What is the rule of thumb for paragraph length in modern online technical documentation?", ["8–10 sentences to cover all details.", "2–4 sentences focusing on a single actionable thought or concept.", "1 single sentence per paragraph universally.", "Documents must be written entirely in bullet lists."], 1, "Concise paragraphs (2–4 sentences) optimize online visual scanning and readability."),
+    {
+        id: "c-059", title: "Markdown Header Hierarchy Drafting", cat: "Content strategy", diff: "Easy", type: "write",
+        prompt: "Create H2 and H3 Markdown headers for an authentication setup page.",
+        source: "", hint: "Target constraints: Max 10 words total. Create valid H2 and H3 sequential headers.",
+        checks: [
+            ["10 words or fewer", max(10)],
+            ["Uses valid H2 (##) followed by H3 (###) headings", (t) => /^##\s+\S/m.test(t) && /^###\s+\S/m.test(t)],
+            ["Mentions authentication and API credentials", (t) => /auth/i.test(t) && /api|credentials?/i.test(t)]
+        ],
+        model: "## Set Up Authentication\n### Obtain Your API Credentials"
+    },
+    Q("c-060", "Risks of Bold Text as Headers", "Content strategy", "Medium", "What accessibility issue arises when authors use bold text (`**`) instead of formal heading tags (`##`) for section breaks?", ["The text renders in red font.", "Screen readers cannot parse the text to generate document navigation outlines.", "Document compilation into PDF fails.", "Markdown parsers throw fatal errors."], 1, "Screen readers cannot parse bold text as headings; they require semantic heading tags (like <h2> or ##) to build navigable document outlines."),
+    Q("c-061", "Docs-as-Code Modular Reuse", "Content strategy", "Medium", "Which mechanism enables content snippet reuse in Docs-as-Code setups using Markdown/MDX?", ["DITA conref", "Partial templates / Snippet inclusions (e.g., `{% include snippet.md %}`)", "Copy-pasting text across files manually", "CSS global variables"], 1, "Static site engines (Jekyll, Hugo, Docusaurus) use include tags to pull modular Markdown snippets."),
+    {
+        id: "c-062", title: "Identifying Modular Candidates", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "Text: \"Warning: Data loss occurs if you turn off power during firmware update. To update firmware, select Install.\"",
+        source: "", hint: "Target constraints: Identify reusable candidate. Explain extraction in 1 sentence.",
+        checks: [
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Identifies the warning statement as the reusable snippet", (t) => /warning/i.test(t) && /reuse|reusable|shared|snippet/i.test(t)]
+        ],
+        model: "Extract the warning statement into a shared snippet file for reuse across all hardware installation topics."
+    },
+    Q("c-063", "Variableizing Product Names", "Content strategy", "Medium", "What is the principal hazard of hardcoding product names directly inside technical documentation topics?", ["Search engine optimization penalties occur.", "Rebranding requires manual edits across hundreds of files instead of updating a central variable value.", "XML schema validation fails.", "Code blocks fail to execute."], 1, "Product names should be mapped to global variables to allow effortless brand renames across docs."),
+    {
+        id: "c-064", title: "Reusable Warning Snippet Drafting", cat: "Content strategy", diff: "Medium", type: "write",
+        prompt: "Draft a reusable warning component for database removal operations.",
+        source: "", hint: "Target constraints: Max 15 words. Craft a generic database deletion warning.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["Starts with Warning label", has(/warning/i)],
+            ["States database deletion is permanent/irreversible", (t) => /database/i.test(t) && /permanent|irreversible|cannot be undone/i.test(t)]
+        ],
+        model: "Warning: Deleting a database permanently removes all stored data. This action is irreversible."
+    },
+    Q("c-065", "Topic-Based Authoring Principles", "Content strategy", "Easy", "What is \"topic-based authoring\"?", ["Writing documentation as one continuous master book chapter.", "Structuring documentation into standalone, self-contained units that address a single specific goal.", "Writing articles based exclusively on trending blog topics.", "Publishing content on external social platforms."], 1, "Topic-based authoring builds modular, context-independent files that can be recombined across outputs."),
+    Q("c-066", "Table Selection Criteria", "Content strategy", "Medium", "According to information design standards, when must a table be selected over a bulleted list?", ["When comparing 3 or more entities across 2 or more distinct attributes.", "When documenting a step-by-step procedure.", "When writing a 2-item simple list.", "Whenever presenting continuous narrative prose."], 0, "Multi-variable comparisons Demand matrix representation for rapid visual scanning."),
+    {
+        id: "c-067", title: "System Requirement Data Matrix", cat: "Content strategy", diff: "Medium", type: "write",
+        prompt: "Rewrite this following the constraints: Convert text into Markdown table. Columns: OS, RAM, Disk.",
+        source: "Linux requires 2GB RAM and 20GB disk. Windows requires 4GB RAM and 64GB disk. macOS\nrequires 8GB RAM and 50GB disk.", hint: "Target constraints: Convert text into Markdown table. Columns: OS, RAM, Disk.",
+        checks: [
+            ["Uses Markdown table syntax with OS, RAM, Disk columns", (t) => /^\|.*OS.*\|.*RAM.*\|.*Disk/im.test(t) && /^\|\s*:?---/m.test(t)],
+            ["Includes Linux, Windows, and macOS rows", (t) => /linux/i.test(t) && /windows/i.test(t) && /macos/i.test(t)]
+        ],
+        model: "| OS | RAM | Disk Space |\n| :--- | :--- | :--- |\n| Linux | 2 GB | 20 GB |\n| Windows | 4 GB | 64 GB |\n| macOS | 8 GB | 50 GB |"
+    },
+    Q("c-068", "Numbered List Criteria", "Content strategy", "Easy", "When should a numbered list be used instead of a bulleted list?", ["When listing features of a software application.", "When order is sequential, chronological, or represents ranked execution steps.", "When displaying command line flags.", "When creating an index."], 1, "Numbered lists signify sequential dependencies where execution order matters."),
+    {
+        id: "c-069", title: "Structural Anti-Pattern Audit", cat: "Content strategy", diff: "Medium", type: "write",
+        prompt: "Audit a document using a table to present 4 linear setup steps.",
+        source: "", hint: "Target constraints: Identify structural error in using a table for 4 sequential steps. 1 sentence fix.",
+        checks: [
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Recommends a numbered list instead of a table", (t) => /numbered list/i.test(t) && /table/i.test(t)],
+            ["Mentions execution order or accessibility", has(/order|sequence|accessibility|screen reader/i)]
+        ],
+        model: "Sequential steps must use a Markdown numbered list instead of a table to maintain clear execution order and screen reader accessibility."
+    },
+    Q("c-070", "Table Responsive Column Limits", "Content strategy", "Medium", "What is the maximum recommended number of columns for responsive web documentation tables?", ["10 columns", "3 to 4 columns", "8 columns", "Unlimited"], 1, "Tables exceeding 4 columns cause severe horizontal scrolling friction on small viewports. Architecture Boundary Cases (Block 3)"),
+    Q("c-071", "DITA Metadata Container", "Content strategy", "Hard", "Which XML element in DITA contains metadata such as target audience, author, and search keywords?", ["<prolog>", "<shortdesc>", "<related-links>", "<conbody>"], 0, "The <prolog> element houses topic-level metadata separate from renderable body text."),
+    {
+        id: "c-072", title: "Callout Box Formatting", cat: "Content strategy", diff: "Easy", type: "write",
+        prompt: "Format a critical data retention warning callout block.",
+        source: "", hint: "Target constraints: Create Markdown blockquote note. Max 15 words.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["Uses Markdown blockquote syntax (>)", has(/^>\s*\S/m)],
+            ["Mentions saving secret key and no recovery", (t) => /secret key/i.test(t) && /recover|lost/i.test(t)]
+        ],
+        model: "> **Important:** Save your secret key. You cannot recover lost keys."
+    },
+    Q("c-073", "Progressive Disclosure UX", "Content strategy", "Hard", "What is \"progressive disclosure\" in technical documentation design?", ["Hiding advanced details or edge cases behind expandables or links to avoid overwhelming users.", "Publishing documentation one page per day.", "Translating docs into foreign languages over time.", "Disclosing security bugs after 90 days."], 0, "Progressive disclosure manages cognitive load by presenting core info first and hiding complex details until requested."),
+    {
+        id: "c-074", title: "De-Gerund Heading Refactoring", cat: "Content strategy", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Max 5 words. Eliminate gerunds.",
+        source: "Managing and Configuring User Permissions", hint: "Target constraints: Max 5 words. Eliminate gerunds.",
+        checks: [
+            ["5 words or fewer", max(5)],
+            ["No gerunds (managing, configuring)", hasNot(/\b\w+ing\b/i)],
+            ["Uses imperative verb and mentions user permissions", (t) => /configure|manage|set/i.test(t) && /permissions?/i.test(t)]
+        ],
+        model: "Configure User Permissions"
+    },
+    Q("c-075", "Multi-Version Documentation Layouts", "Content strategy", "Hard", "Which navigation model is best suited for extensive multi-version software documentation portals?", ["Single long scrolling HTML page with no sidebar.", "Hierarchical left sidebar navigation combined with top-level version switcher drop-downs.", "Footer links only.", "In-text inline links only."], 1, "Complex portals rely on persistent left sidebars and explicit top-level version selectors."),
+    Q("c-076", "Hallucination-Proof System Prompting", "AI & style automation", "Hard", "You are designing a system prompt for an LLM to rewrite technical content. Which system instruction best prevents hallucinated steps?", ["\"Rewrite this text to make it sound professional and add extra helpful setup steps.\"", "\"You are a technical editor. Rewrite the text for conciseness using active voice. Do NOT add new facts, commands, or steps not present in the source text.\"", "\"Fix grammar errors and make up missing setup details.\"", "\"Summarize this page into a short bullet list.\""], 1, "Explicit negative constraints (\"Do NOT add new facts...\") bound the LLM's generative scope and prevent invented details."),
+    {
+        id: "c-077", title: "System Role Framing Draft", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Draft a system prompt role statement for an automated API doc reviewer bot.",
+        source: "", hint: "Target constraints: Max 25 words. Define persona, task, and 1 explicit operational constraint.",
+        checks: [
+            ["25 words or fewer", max(25)],
+            ["Defines persona, audit task, and constraint", (t) => /editor|writer/i.test(t) && /passive voice|acronyms?/i.test(t) && /without|do not|never/i.test(t)]
+        ],
+        model: "Act as a senior technical editor. Audit API endpoint descriptions for passive voice and flag unexpanded\nacronyms without changing code syntax."
+    },
+    Q("c-078", "Few-Shot Prompting Strategy", "AI & style automation", "Medium", "Which technique best improves LLM compliance when converting unstructured prose into Markdown tables?", ["Asking the LLM politely in prose.", "Providing a Few-Shot example showing input prose mapped directly to the target Markdown table structure.", "Running the prompt multiple times without instructions.", "Increasing temperature parameter to 1.0."], 1, "Few-shot prompting demonstrates the exact input-output schema, minimizing structural drift."),
+    {
+        id: "c-079", title: "JSON Output Enforcement Clause", cat: "AI & style automation", diff: "Medium", type: "write",
+        prompt: "Write a prompt constraint clause restricting LLM response to valid JSON only.",
+        source: "", hint: "Target constraints: Max 15 words. Restrict output to pure JSON code blocks.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["Requires valid JSON in a code fence with no prose", (t) => /json/i.test(t) && /code (fence|block)/i.test(t) && /no |do not|without/i.test(t)]
+        ],
+        model: "Return output strictly as valid JSON inside a code fence. Do not include introductory text."
+    },
+    Q("c-080", "LLM Temperature Parameter Logic", "AI & style automation", "Medium", "How does setting the LLM `temperature` parameter to `0.0` affect technical writing automation tasks?", ["Makes responses creative and unpredictable.", "Minimizes randomness, producing deterministic, consistent, and factual outputs.", "Increases token generation speed by 50%.", "Automatically formats text into HTML."], 1, "Zero temperature selects highest-probability tokens, yielding consistent results for technical audits."),
+    Q("c-081", "Handling AI Feature Hallucinations", "AI & style automation", "Medium", "An AI model generates documentation for a non-existent CLI flag `--force-retry`. What is this called, and how must a writer respond?", ["Style Violation; correct capitalization.", "AI Hallucination; verify against binary output or source code before approving documentation.", "Optimization; retain in docs for future releases.", "Context Saturation; delete paragraph."], 1, "Hallucinations introduce fake features; writers must validate all AI claims against code."),
+    {
+        id: "c-082", title: "AI Verification Checklist Step", cat: "AI & style automation", diff: "Medium", type: "write",
+        prompt: "Write a verification protocol step for checking AI-generated commands.",
+        source: "", hint: "Target constraints: Max 20 words. 1-sentence verification step for code snippets.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Mentions testing commands in a clean environment", (t) => /test|run/i.test(t) && /command|snippet/i.test(t) && /clean|local|environment/i.test(t)]
+        ],
+        model: "Test every terminal command in a clean local environment to ensure code snippets execute without errors."
+    },
+    Q("c-083", "Stale RAG Embedding Hazards", "AI & style automation", "Hard", "When using Retrieval-Augmented Generation (RAG) for internal docs, what is the primary risk of out-of-date vector embeddings?", ["Slow response latency.", "Grounding responses in deprecated product specs while presenting them as current facts.", "Failure to render list bullet points.", "Higher token costs."], 1, "Stale vector databases feed obsolete facts into model context windows, producing confident inaccurate docs."),
+    {
+        id: "c-084", title: "Factual Technical Audit", cat: "AI & style automation", diff: "Medium", type: "write",
+        prompt: "AI Statement: \"HTTP GET requests carry sensitive user passwords inside the request payload body.\"",
+        source: "", hint: "Target constraints: Correct technical error in 1 sentence.",
+        checks: [
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Explains GET has no body and passwords belong in POST", (t) => /get/i.test(t) && /query/i.test(t) && /post/i.test(t) && /password/i.test(t)]
+        ],
+        model: "Correction: HTTP GET requests do not have payload bodies; parameters belong in query strings, and passwords belong in POST bodies."
+    },
+    Q("c-085", "Metric for AI Summary Accuracy", "AI & style automation", "Hard", "Which metric is most critical when evaluating LLM summaries of software architecture design docs?", ["Fluency score", "Semantic Factual Precision (Grounding) against source specification", "Word count length", "Reading ease score"], 1, "Technical documentation prioritizes strict factual grounding over stylistic embellishment."),
+    {
+        id: "c-086", title: "Vale YAML Rule Authoring", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Code the YAML linter rule.",
+        source: "", hint: "Target constraints: Write Vale `existence` rule flagging the token \"please\". Max 4 YAML lines.",
+        checks: [
+            ["4 YAML lines or fewer", (t) => lines(t).length <= 4],
+            ["Includes extends: existence, message, and tokens with please", (t) => /extends:\s*existence/.test(t) && /message:/.test(t) && /tokens:/.test(t) && /please/.test(t)]
+        ],
+        model: "extends: existence\nmessage: \"Avoid using '%s'. Keep instructions direct and imperative.\"\ntokens:\n  - please"
+    },
+    Q("c-087", "Markdownlint MD013 Purpose", "AI & style automation", "Easy", "What does the Markdownlint rule `MD013` enforce?", ["Header increment validation", "Line length limits", "List indentation rules", "Trailing spaces detection"], 1, "Rule `MD013` checks maximum line length limits inside Markdown source files."),
+    {
+        id: "c-088", title: "Vale Linter Integration Step", cat: "AI & style automation", diff: "Medium", type: "write",
+        prompt: "Explain how automated style linters fit into modern Git workflows.",
+        source: "", hint: "Target constraints: Explain CI/CD linter integration in 1 sentence. Max 20 words.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Mentions Vale, CI/CD, and blocking non-compliant PRs", (t) => /vale/i.test(t) && /ci\/cd|actions|pipeline/i.test(t) && /pr|pull request|merge/i.test(t)]
+        ],
+        model: "Vale runs automated style checks in GitHub Actions CI/CD to block non-compliant PRs before merge."
+    },
+    Q("c-089", "Vale Extension Points for Prohibited Words", "AI & style automation", "Hard", "Which Vale extension point is used to flag forbidden terms (e.g., flagging \"spindown\")?", ["`substitution`", "`existence`", "`spelling`", "`repetition`"], 1, "The `existence` extension point raises errors whenever specified terms appear in source text."),
+    {
+        id: "c-090", title: "Converting Style Rules to Regex", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Convert style constraint into a linter rule assertion.",
+        source: "", hint: "Target constraints: Max 1 sentence. Convert \"No em-dashes\" rule into regex assertion logic.",
+        checks: [
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Includes regex pattern for em-dash (—) and Style Violation", (t) => /regex|pattern/i.test(t) && /—/.test(t) && /style violation/i.test(t)]
+        ],
+        model: "Regex pattern `—` must trigger a Style Violation error across all Markdown files."
+    },
+    Q("c-091", "Pre-Processing Logs for Public LLMs", "AI & style automation", "Medium", "Prior to sending enterprise system logs to a commercial public LLM API for summary generation, what step is mandatory?", ["Minify log size.", "Redact all PII (Personally Identifiable Information) , internal IP addresses, and API secret keys.", "Convert logs into Markdown.", "Compress into `.zip`."], 1, "Security compliance requires stripping credentials and PII to prevent data leaks into third-party AI training sets."),
+    {
+        id: "c-092", title: "Log Anonymization Redaction", cat: "AI & style automation", diff: "Medium", type: "write",
+        prompt: "Rewrite this log line, redacting the IP address as `<IP_ADDRESS>` and the secret key as `<SECRET_KEY>`.",
+        source: "Client 192.168.1.45 failed auth using key sk_live_99abc123.", hint: "Target constraints: Redact sensitive items using `<IP_ADDRESS>` and `<SECRET_KEY>`.",
+        checks: [
+            ["Redacts IP address and secret key using placeholders", (t) => /<IP_ADDRESS>/.test(t) && /<SECRET_KEY>/.test(t)],
+            ["Removes raw IP (192.168.1.45) and secret (sk_live_99abc123)", hasNot(/192\.168\.1\.45|sk_live_99abc123/)]
+        ],
+        model: "Client <IP_ADDRESS> failed auth using key <SECRET_KEY>."
+    },
+    Q("c-093", "Regex for API Key Masking", "AI & style automation", "Hard", "Which regex pattern accurately targets a 32-character hexadecimal API Key string for automated redaction?", ["`[0-9a-fA-F]{32}`", "`[a-z]`", "`\\d{3}`", "`.*`"], 0, "Specifically matches a 32-character hexadecimal key signature string."),
+    {
+        id: "c-094", title: "AI Safety Rule Statement", cat: "AI & style automation", diff: "Easy", type: "write",
+        prompt: "Draft an AI safety rule for technical writers.",
+        source: "", hint: "Target constraints: Max 20 words. Draft 1-sentence corporate AI policy rule.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Prohibits uploading unannounced features, customer data, or keys", (t) => /never|do not/i.test(t) && /customer data|keys?|features?/i.test(t) && /ai|prompt/i.test(t)]
+        ],
+        model: "Never upload unannounced product features, customer data, or internal security keys into public AI prompts."
+    },
+    Q("c-095", "Private Instance AI Advantage", "AI & style automation", "Hard", "Why should enterprise documentation teams prefer private cloud instance deployments over public web chat interfaces?", ["Private instances guarantee data privacy by disabling data logging and preventing prompts from training base models.", "Public web apps are slower.", "Private endpoints create better charts.", "Public apps do not render code tags."], 0, "Enterprise private instances provide contractual guarantees that proprietary prompt data will not be logged or used for retraining. Advanced AI Boundary Cases (Block 4)"),
+    Q("c-096", "Context Window Saturation Concept", "AI & style automation", "Hard", "What is \"Context Window Saturation\" when passing large technical manuals into an LLM context?", ["The model crashes on empty files.", "As context length expands, retrieval accuracy degrades, leading to overlooked details near the middle of text (\"lost in the middle\").", "The model translates text into foreign languages automatically.", "Formatting tags fail to render."], 1, "Context bloat causes degradation in retrieval precision for dense facts located in middle sections."),
+    {
+        id: "c-097", title: "System Rule Execution Prompt", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Draft system execution constraints for output list generation.",
+        source: "", hint: "Target constraints: Max 2 sentences. Specify structural constraints for list output.",
+        checks: [
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["Requires Markdown numbered lists and forbids intro commentary", (t) => /numbered list/i.test(t) && /never|do not|no /i.test(t)]
+        ],
+        model: "Format all procedural output as Markdown numbered lists. Never write introductory commentary before the first step."
+    },
+    Q("c-098", "System vs User Prompt Hierarchy", "AI & style automation", "Medium", "What role does a system prompt play relative to a user prompt in LLM architectures?", ["System prompts are optional suggestions; user prompts take priority.", "System prompts establish global behavior rules, operational boundaries, and formatting constraints that govern user prompts.", "System prompts only set styling flags.", "System prompts execute after user responses are generated."], 1, "System prompts define overarching behavioral guardrails, priority rules, and execution persona."),
+    {
+        id: "c-099", title: "Direct System Rule Conversion", cat: "AI & style automation", diff: "Medium", type: "write",
+        prompt: "Rewrite this following the constraints: Max 8 words. Convert passive suggestion into imperative rule.",
+        source: "It would be good if code blocks had language tags.", hint: "Target constraints: Max 8 words. Convert passive suggestion into imperative rule.",
+        checks: [
+            ["8 words or fewer", max(8)],
+            ["Uses imperative rule about language tags on code blocks", (t) => /language tags?/i.test(t) && /code blocks?/i.test(t)]
+        ],
+        model: "Always specify language tags on code blocks."
+    },
+    Q("c-100", "Linter CI/CD Enforcement Balance", "AI & style automation", "Hard", "When configuring automated documentation linting bots, what is the optimal strategy for balancing enforcement with developer speed?", ["Fail CI/CD builds on every single minor stylistic suggestion.", "Block PR merges strictly for critical errors (broken links, invalid syntax, style violations) while reporting minor suggestions as non-blocking annotations.", "Disable linting completely.", "Require manual sign-off for punctuation errors."], 1, "Differentiating fatal blockers from informational suggestions prevents engineering friction while maintaining quality.")
+);
+
+/* ---------- 100-question advanced curriculum ---------- */
+PROBLEMS.push(
+    Q("a-101", "GraphQL vs REST Documentation Requirements", "API documentation", "Hard", "Unlike REST APIs which rely on multiple HTTP endpoints, how must a GraphQL API schema reference be organized for developers?", ["Grouped by endpoint URLs and HTTP GET/POST verbs.", "Structured around a single endpoint, documenting Query types, Mutation types, and custom Schema Types.", "Organized strictly by HTTP response headers.", "Using OpenAPI 3.0 YAML files exclusively."], 1, "GraphQL operates over a single endpoint; documentation centers on schema types, queries, and mutations."),
+    {
+        id: "a-102", title: "Documenting gRPC Protocol Buffers", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Write a field-level doc comment (`// ...`) for a gRPC `int64 user_id = 1;` field inside a Protobuf file (max 25 words).",
+        source: "", hint: "Target constraints: Max 25 words. Document a `.proto` field description for `user_id`.",
+        checks: [
+            ["25 words or fewer", max(25)],
+            ["Starts with // comment syntax", has(/^\/\//)],
+            ["Describes the unique 64-bit identifier", (t) => /unique|identifier|id/i.test(t) && /64-bit|numeric|auth/i.test(t)]
+        ],
+        model: "// Unique 64-bit numeric identifier generated by the authentication system."
+    },
+    Q("a-103", "GraphQL Mutation Deprecation Directives", "API documentation", "Hard", "How should a technical writer mark a field as deprecated directly inside a GraphQL schema definition?", ["Delete the field from the schema file completely.", "Append `@deprecated(reason: \"...\")` directly to the field definition.", "Write a comment line starting with `# DEPRECATED`.", "Change the field data type to `String`."], 1, "GraphQL native schema syntax uses the `@deprecated(reason: \"...\")` directive."),
+    {
+        id: "a-104", title: "Documenting Webhook Retry Policy", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Document a webhook server's automated retry policy upon receiving a non-200 HTTP code.",
+        source: "", hint: "Target constraints: Max 20 words. Include retry interval and max attempts.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Mentions exponential backoff and retry count or duration", (t) => /exponential backoff/i.test(t) && /5 times|24 hours|retries/i.test(t)]
+        ],
+        model: "The system retries failed webhook deliveries up to 5 times using exponential backoff over 24 hours."
+    },
+    Q("a-105", "OAuth 2.0 Authorization Code Flow Docs", "API documentation", "Hard", "When documenting an OAuth 2.0 Authorization Code Flow with PKCE, which parameter must be highlighted as client-generated?", ["`client_secret`", "`code_verifier` and `code_challenge`", "`access_token`", "`grant_type`"], 1, "PKCE requires the client app to generate the `code_verifier` and compute the derived `code_challenge`."),
+    {
+        id: "a-106", title: "Multi-Language Code Tab Structuring", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Create a multi-language code block container in MDX.",
+        source: "", hint: "Target constraints: Write MDX component tags for Python and Node.js tabs. Max 20 words.",
+        checks: [
+            ["Uses <Tabs> and <TabItem> MDX tags", (t) => /<Tabs>/i.test(t) && /<TabItem/i.test(t) && /<\/Tabs>/i.test(t)],
+            ["Includes Python and Node.js tabs", (t) => /python/i.test(t) && /node/i.test(t)]
+        ],
+        model: "<Tabs>\n  <TabItem value=\"python\" label=\"Python\">\n    ```python\n    client.get()\n    ```\n  </TabItem>\n  <TabItem value=\"node\" label=\"Node.js\">\n    ```js\n    await client.get();\n    ```\n  </TabItem>\n</Tabs>"
+    },
+    Q("a-107", "Documenting Asynchronous Methods in SDKs", "API documentation", "Hard", "When documenting JavaScript/Node.js SDK methods that return Promises, how should sample execution code be written?", ["Use blocking synchronous syntax `var data = client.get()`.", "Use modern `async/await` syntax wrapped inside a try-catch block.", "Omit error handling completely to shorten snippet length.", "Use raw callback chains without error handling."], 1, "Modern Node.js SDK docs require `async/await` and explicit error boundaries via try-catch."),
+    {
+        id: "a-108", title: "Documenting SDK Client Instantiation", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Write a lead-in statement for instantiating the Python SDK client.",
+        source: "", hint: "Target constraints: Max 18 words. Active imperative statement for Python client setup.",
+        checks: [
+            ["18 words or fewer", max(18)],
+            ["Mentions ApiClient and environment variables/secrets", (t) => /apiclient/i.test(t) && /environment|env|secret/i.test(t)]
+        ],
+        model: "Instantiate the `ApiClient` using your environment variable secrets."
+    },
+    Q("a-109", "Semantic Versioning (SemVer) Breaking Changes", "Release notes", "Hard", "According to SemVer rules (`MAJOR.MINOR.PATCH`) , which release increment requires publishing a migration guide for breaking SDK changes?", ["`PATCH` version change (e.g., `1.0.1` to `1.0.2`)", "`MINOR` version change (e.g., `1.1.0` to `1.2.0`)", "`MAJOR` version change (e.g., `1.0.0` to `2.0.0`)", "Build metadata change (e.g., `1.0.0+build12`)"], 2, "`MAJOR` version bumps signal backward-incompatible breaking API/SDK changes requiring migration docs."),
+    {
+        id: "a-110", title: "Documenting Rate Limit Exceeded Response Headers", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "State the response headers used to check remaining rate capacity and reset time.",
+        source: "", hint: "Target constraints: Max 20 words. List the 2 standard headers developers must check.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Lists RateLimit-Remaining and RateLimit-Reset headers", (t) => /RateLimit-Remaining/i.test(t) && /RateLimit-Reset/i.test(t)]
+        ],
+        model: "Inspect `RateLimit-Remaining` to check quota and `RateLimit-Reset` to find the timestamp for quota reset."
+    },
+    Q("a-111", "OpenAPI 3.1 vs 3.0 Type Array Support", "API documentation", "Hard", "How does OpenAPI 3.1 define a field that can accept either a string or a null value, aligning with JSON Schema?", ["`type: string` and `nullable: true`", "`type: [string, \"null\"]`", "`type: string-or-null`", "`nullable: string`"], 1, "OpenAPI 3.1 adopts full JSON Schema compliance, replacing `nullable: true` with type arrays like `[string, \"null\"]`."),
+    {
+        id: "a-112", title: "Writing OpenAPI Discriminator Objects", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Define the role of `discriminator` in OpenAPI polymorphic schemas.",
+        source: "", hint: "Target constraints: Max 2 sentences. Explain the purpose of `discriminator` in OpenAPI polymorphic schemas.",
+        checks: [
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["Explains discriminator selects sub-schema for polymorphic payloads", (t) => /discriminator/i.test(t) && /sub-schema|schema/i.test(t) && /polymorphic/i.test(t)]
+        ],
+        model: "The `discriminator` object determines which specific payload sub-schema applies based on a field value in polymorphic responses."
+    },
+    Q("a-113", "OpenAPI `webhooks` Root Key", "API documentation", "Hard", "Where are out-of-band event notifications documented at the root level in OpenAPI 3.1 specs?", ["Under `paths./webhook`", "Under the top-level `webhooks` map object", "Under `components.callbacks`", "Under `info.events`"], 1, "OpenAPI 3.1 added a top-level `webhooks` key to document provider-sent events independent of API path endpoints."),
+    {
+        id: "a-114", title: "Security Requirement Object in OpenAPI", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Code the root-level YAML `security` block.",
+        source: "", hint: "Target constraints: Write YAML declaration requiring Bearer Auth globally. Max 3 lines.",
+        checks: [
+            ["3 YAML lines or fewer", (t) => lines(t).length <= 3],
+            ["Includes security: and BearerAuth: []", (t) => /^security:/m.test(t) && /-\s*BearerAuth:\s*\[\]/m.test(t)]
+        ],
+        model: "security:\n- BearerAuth: []"
+    },
+    Q("a-115", "Parameter Locations in OpenAPI Specs", "API documentation", "Hard", "Which value is invalid for the `in` property of an OpenAPI Parameter Object?", ["`in: path`", "`in: query`", "`in: body`", "`in: header`"], 2, "OpenAPI 3.0+ removed `in: body` (replacing it with `requestBody`); valid `in` values are `path`, `query`, `header`, and `cookie`."),
+    Q("a-116", "DITA Keyref Resolution Logic", "Content strategy", "Hard", "Why are indirect key references (`keyref`) preferred over direct file path references (`href`) in enterprise DITA publishing systems?", ["Direct `href` references increase build time by 50%.", "`keyref` decouples topic links from physical folder paths, enabling dynamic target resolution across different deliverable maps.", "Direct `href` paths do not compile to PDF.", "`keyref` tags do not require XML validation."], 1, "Indirect key resolution allows topics to remain location-agnostic and dynamically relink based on map configuration."),
+    {
+        id: "a-117", title: "DITA Subject Scheme Maps", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "Define the role of a DITA subject scheme map in content taxonomy governance.",
+        source: "", hint: "Target constraints: Max 2 sentences. Explain the purpose of a DITA `subjectScheme` map.",
+        checks: [
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["Explains controlled values/taxonomy for metadata attributes", (t) => /subjectScheme/i.test(t) && /controlled|taxonomy/i.test(t) && /metadata|attribute|profiling/i.test(t)]
+        ],
+        model: "A `subjectScheme` map defines controlled values and taxonomy hierarchies for metadata attributes, enforcing valid profiling tags across authoring teams."
+    },
+    Q("a-118", "DITA Element Specialization Hierarchy", "Content strategy", "Hard", "In custom DITA specialization, what must every newly specialized XML element declare in its `@class` attribute?", ["The name of the authoring writer.", "A complete lineage string tracing back to the unspecialized base DITA ancestor element.", "The external URL of the DTD/Schema validator.", "The file creation date."], 1, "DITA processing engines rely on the `@class` attribute inheritance string to process specialized tags as base tags when needed."),
+    {
+        id: "a-119", title: "Writing Dynamic Key Definitions in DITA Maps", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "Code the DITA map key definition tag.",
+        source: "", hint: "Target constraints: Write valid XML `<keydef>` tag assigning key `prodname` value \"CloudShield\".",
+        checks: [
+            ["Uses valid <keydef> XML tag with keys=\"prodname\"", (t) => /<keydef\s+keys=["']prodname["']>/i.test(t) && /<\/keydef>/i.test(t)],
+            ["Includes CloudShield keyword", has(/CloudShield/)]
+        ],
+        model: "<keydef keys=\"prodname\"><topicmeta><keywords><keyword>CloudShield</keyword></keywords></topicmeta></keydef>"
+    },
+    Q("a-120", "DITAVAL Conditional Processing", "Content strategy", "Hard", "What does a DITAVAL file execute during the publishing build pipeline?", ["Converts Markdown syntax into HTML tags.", "Filters, includes, excludes, or flags content based on metadata profiling attributes (e.g., `audience=\"admin\"`).", "Auto-corrects spelling errors across topics.", "Generates automated REST client libraries."], 1, "DITAVAL files evaluate metadata attributes to conditionally include or exclude topics during build filtering."),
+    {
+        id: "a-121", title: "Git Submodule vs Package Inclusion", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "Identify a primary operational risk of managing shared docs via Git submodules.",
+        source: "", hint: "Target constraints: Max 20 words. State 1 risk of using Git submodules for docs.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Mentions detached HEAD or extra sync commands/stale commits", (t) => /detached head|sync|stale/i.test(t)]
+        ],
+        model: "Submodules create detached HEAD state risks and require extra developer sync commands to prevent stale content commits."
+    },
+    Q("a-122", "Cross-Repository Documentation Governance", "Content strategy", "Hard", "In microservice architectures where code resides across dozens of repos, how can technical writers ensure docs stay centralized?", ["Force developers to write documentation in a single shared Word document.", "Embed `/docs` folders in code repos and use automated CI workflows to aggregate content into a central portal build.", "Manually copy-paste Markdown files between repositories weekly.", "Require writers to hold commit rights across all engineering repositories."], 1, "Decentralized authoring in `/docs` merged via automated CI aggregation pipelines maintains single-portal access."),
+    {
+        id: "a-123", title: "Documenting CLI Tool Flags with Standard Markdown", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "Format CLI flag `--output` with string value.",
+        source: "", hint: "Target constraints: Format 1 command flag in Markdown description list. Max 15 words.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["Uses inline code for --output and Markdown definition (:)", (t) => /`--output[^`]*`/i.test(t) && /^:\s+/m.test(t)]
+        ],
+        model: "`--output <string>`\n: Specifies export format (json, yaml, text). Default: json."
+    },
+    Q("a-124", "Search Index Generation for SSGs", "Content strategy", "Hard", "How do modern static site generators (e.g., Docusaurus, Starlight) implement full-text site search without back- end servers?", ["By querying the database on every search request.", "By generating a static JSON search index during build time, queried via client-side libraries (e.g., Algolia DocSearch, Pagefind).", "By loading all HTML files into memory when the home page opens.", "Static sites cannot support search functionality."], 1, "Static indexing at build time powers lightweight client-side search engines without back-end infrastructure."),
+    {
+        id: "a-125", title: "CODEOWNERS File Setup for Docs", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "Write the Git `CODEOWNERS` line assigning `/docs/` to `@tech-writers`.",
+        source: "", hint: "Target constraints: Write single-line CODEOWNERS pattern assigning `/docs/` path to team `@tech-writers`.",
+        checks: [
+            ["Single-line CODEOWNERS pattern", (t) => lines(t).length === 1],
+            ["Maps /docs/ to @tech-writers", has(/^\/docs\/\s+@tech-writers$/)]
+        ],
+        model: "/docs/ @tech-writers"
+    },
+    Q("a-126", "HTTP Status Codes for Moved Documentation Pages", "Content strategy", "Hard", "When permanently migrating a documentation URL to a new path, which HTTP redirect status code must be configured?", ["`302 Found` (Temporary Redirect)", "`301 Moved Permanently`", "`307 Temporary Redirect`", "`404 Not Found`"], 1, "`301 Moved Permanently` transfers link equity and instructs search crawlers and clients to update saved bookmarks."),
+    {
+        id: "a-127", title: "Netlify/Vercel Redirect Syntax", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "Write a 1-line `_redirects` file entry mapping `/old-path` to `/new-path` with status 301.",
+        source: "", hint: "Target constraints: Write a 1-line redirect rule mapping `/old-path` to `/new-path` with 301 status.",
+        checks: [
+            ["Single-line redirect rule", (t) => lines(t).length === 1],
+            ["Maps /old-path to /new-path with 301 status", has(/^`?\/old-path\s+\/new-path\s+301`?$/)]
+        ],
+        model: "`/old-path /new-path 301`"
+    },
+    Q("a-128", "Canonical URL Tags in Documentation", "Content strategy", "Hard", "Why are canonical URL HTML tags (`<link rel=\"canonical\" href=\"...\">`) critical for multi-version documentation portals?", ["They force users to switch dark mode settings.", "They prevent search engine duplicate content penalties by pointing search engines to the primary current documentation version.", "They encrypt sensitive data on the page.", "They disable external search indexing."], 1, "Canonical tags inform search engines which version (usually latest/stable) is the primary authoritative URL."),
+    {
+        id: "a-129", title: "Broken Link Automated Auditing", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "Explain automated link checking setup.",
+        source: "", hint: "Target constraints: Max 20 words. State how to automate link validation in CI/CD.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Mentions a link checker CLI and CI/CD workflow", (t) => /lychee|markdown-link-check|link checker/i.test(t) && /github actions|ci\/cd|workflow|pull request/i.test(t)]
+        ],
+        model: "Run a link checker CLI tool (like `lychee` or `markdown-link-check`) during GitHub Actions pull request workflows."
+    },
+    Q("a-130", "Managing EOL Product Documentation", "Content strategy", "Hard", "What is the best user-experience strategy for handling End-of-Life (EOL) product documentation pages?", ["Delete all files immediately to return 404 errors.", "Keep pages published with a prominent top banner indicating EOL status and pointing to the replacement product docs.", "Silently redirect all URLs to the corporate marketing homepage.", "Change text to bold red font without explanatory notes."], 1, "Retaining EOL pages with top warning callouts preserves reference value while guiding users to supported paths."),
+    {
+        id: "a-131", title: "Alt Text for Complex Architecture Diagrams", cat: "Grammar and style", diff: "Hard", type: "write",
+        prompt: "Write image alt text for an architecture flowchart.",
+        source: "", hint: "Target constraints: Max 25 words. Draft alt text describing a 3-tier cloud architecture diagram.",
+        checks: [
+            ["25 words or fewer", max(25)],
+            ["Avoids generic alt text like \"diagram image\"", hasNot(/^\s*(diagram image|image of|picture of)/i)],
+            ["Describes CDN, API Gateway, and Lambda/microservices", (t) => /cdn|cloudfront/i.test(t) && /api gateway/i.test(t) && /lambda|microservice/i.test(t)]
+        ],
+        model: "Architecture diagram showing user traffic routed through CloudFront CDN to API Gateway, then forwarded to microservice Lambda functions."
+    },
+    Q("a-132", "WCAG Color Contrast Ratio Limits", "Grammar and style", "Hard", "What minimum color contrast ratio does WCAG 2.1 AA require for normal body text against its background?", ["2.5:1", "3.0:1", "4.5:1", "7.0:1"], 2, "WCAG 2.1 Level AA mandates a minimum contrast ratio of 4.5:1 for standard body text size."),
+    {
+        id: "a-133", title: "Accessible Data Table Formatting", cat: "Grammar and style", diff: "Hard", type: "write",
+        prompt: "Write an accessible HTML table header cell (`<th scope=\"col\">`) for \"Endpoint URL\".",
+        source: "", hint: "Target constraints: Add accessible HTML `<th>` attribute specifying column scope. 1 line.",
+        checks: [
+            ["1 line", (t) => lines(t).length === 1],
+            ["Uses <th scope=\"col\">Endpoint URL</th>", has(/<th\s+scope=["']col["']>Endpoint URL<\/th>/i)]
+        ],
+        model: "<th scope=\"col\">Endpoint URL</th>"
+    },
+    Q("a-134", "Accessible Code Fence Syntax", "Grammar and style", "Hard", "Why must code blocks always specify language identifiers (e.g., ```` ```bash ````) for screen reader accessibility?", ["Language tags allow screen readers to announce code context properly and switch pronunciation models.", "Without tags, code blocks fail to render on screen.", "It reduces file download size.", "It prevents SQL injection attacks."], 0, "Language tags signal screen reader engine rules to read code syntax unambiguously."),
+    {
+        id: "a-135", title: "Accessible Link Label Audit", cat: "Grammar and style", diff: "Hard", type: "write",
+        prompt: "Rewrite this following the constraints: Rewrite non-accessible link text \"Click here to see API keys\". Max 10 words.",
+        source: "Click here to see API keys.", hint: "Target constraints: Rewrite non-accessible link text \"Click here to see API keys\". Max 10 words.",
+        checks: [
+            ["10 words or fewer", max(10)],
+            ["No non-descriptive link labels (click here, here)", hasNot(/click here|\bhere\b/i)],
+            ["Uses descriptive link text for API Keys", (t) => /\[api keys\]/i.test(t)]
+        ],
+        model: "View your [API Keys](https://example.com/keys) in the dashboard."
+    },
+    Q("a-136", "Vale Rule Extension Types", "Grammar and style", "Hard", "Which Vale extension point should be used to enforce key-value pair replacements (e.g., flagging \"multi-tenant\" and suggesting \"multitenant\")?", ["`existence`", "`substitution`", "`occurrence`", "`capitalization`"], 1, "The `substitution` extension point maps incorrect terms directly to their required replacement strings."),
+    {
+        id: "a-137", title: "Authoring Vale Substitution YAML", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Draft the Vale YAML file structure.",
+        source: "", hint: "Target constraints: Write YAML substitution rule mapping \"backend\" to \"back end\" (noun). Max 6 lines.",
+        checks: [
+            ["6 YAML lines or fewer", (t) => lines(t).length <= 6],
+            ["Includes extends: substitution, swap:, and backend: back end", (t) => /extends:\s*substitution/.test(t) && /swap:/.test(t) && /backend:\s*back end/.test(t)]
+        ],
+        model: "extends: substitution\nmessage: \"Use '%s' instead of '%s'.\"\nswap:\n  backend: back end"
+    },
+    Q("a-138", "Vale Scope Settings for Code Blocks", "AI & style automation", "Hard", "How do you prevent a Vale style rule from triggering inside code blocks and inline code backticks?", ["Delete all code blocks from Markdown files.", "Define `scope: text` or exclude `code` and `tt` from rule scope settings.", "Turn off Vale during builds.", "Add `<!-- vale off -->` to every code block line manually."], 1, "Setting rule scope to prose (`text`) prevents linter execution on code elements (`code`, `tt`)."),
+    {
+        id: "a-139", title: "Vale Scripting for Sentence Length Caps", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Code the sentence length rule in Vale YAML.",
+        source: "", hint: "Target constraints: Write YAML occurrence rule capping sentence length at 30 words. Max 5 lines.",
+        checks: [
+            ["5 YAML lines or fewer", (t) => lines(t).length <= 5],
+            ["Includes extends: sentence and max: 30", (t) => /extends:\s*sentence/.test(t) && /max:\s*30/.test(t)]
+        ],
+        model: "extends: sentence\nmessage: \"Sentences must not exceed 30 words.\"\nmax: 30"
+    },
+    Q("a-140", "Vale `.vale.ini` Project Configuration", "AI & style automation", "Hard", "In a `.vale.ini` file, what directive specifies the directory path containing custom style rule folders?", ["`RulesPath = .github/styles`", "`StylesPath = .github/styles`", "`FolderPath = styles`", "`Directory = .vale/rules`"], 1, "`StylesPath` defines the root folder where Vale locates style packages and rules."),
+    {
+        id: "a-141", title: "Regex Pattern for Hardcoded Internal IPv4 Addresses", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write the regex pattern.",
+        source: "", hint: "Target constraints: Write regex targeting `10.x.x.x` private network IP strings.",
+        checks: [
+            ["Matches 10.x.x.x with escaped dots and 1-3 digit bounds", (t) => /10\\\./.test(t) && /\\d\{1,3\}/.test(t)]
+        ],
+        model: "`\\b10\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\b`"
+    },
+    Q("a-142", "Regex Lookahead for Missing Alt Text", "AI & style automation", "Hard", "Which regex pattern detects Markdown image syntax containing empty alt text bracket pairs (`![](...)`)?", ["`!\\[\\]\\(.*?\\)`", "`!\\[alt\\]\\(.*?\\)`", "`<\\s*img[ >]*>`", "`\\bimage\\b`"], 0, "`!\\[\\]\\(.*?\\)` specifically matches an exclamation mark followed by empty square brackets and URL parenthetical parameters."),
+    {
+        id: "a-143", title: "Regex for Passive Voice Past Participles", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write a regex pattern capturing helper verbs (is/was/were/been) followed by a word ending in -ed.",
+        source: "", hint: "Target constraints: Write regex pattern capturing helper verbs (is/was/were/been) followed by a word ending in -ed.",
+        checks: [
+            ["Matches helper verbs (is/was/were/been) and \\w+ed", (t) => /\bis\b/.test(t) && /\bwas\b/.test(t) && /\bwere\b/.test(t) && /\bbeen\b/.test(t) && /\\w\+ed/.test(t)]
+        ],
+        model: "`\\b(am|is|are|was|were|been|be)\\s+\\w+ed\\b`"
+    },
+    Q("a-144", "Regex Matching Non-HTTPS Insecure URLs", "AI & style automation", "Hard", "Which regex pattern flags insecure `http://` links in Markdown content while ignoring `https://` links?", ["`http://[^\\s)]+`", "`https?://[^\\s)]+`", "`http(s)://`", "`ftp://.*`"], 0, "`http://[^\\s)]+` matches explicit HTTP links without matching the secure `s` suffix."),
+    {
+        id: "a-145", title: "Regex for Trailing Whitespaces", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write the trailing whitespace regex.",
+        source: "", hint: "Target constraints: Write regex targeting trailing whitespace characters before a newline.",
+        checks: [
+            ["Matches whitespace class and end-of-line anchor ($)", (t) => /\[\s*\\t\s*\]|\\s/.test(t) && /\$$/.test(t.replace(/`/g, "").trim())]
+        ],
+        model: "`[ \\t]+$`"
+    },
+    Q("a-146", "Customizing `.markdownlint.json`", "AI & style automation", "Hard", "How do you disable rule `MD024` (multiple headers with the same content) in `.markdownlint.json` while allowing duplicate headers under different parent sections?", ["`\"MD024\": false`", "`\"MD024\": { \"siblings_only\": true }`", "`\"MD024\": { \"delete\": true }`", "`\"MD024\": \"allow\"`"], 1, "The `\"siblings_only\": true` parameter permits identical sub-headers as long as they reside under distinct parent sections."),
+    {
+        id: "a-147", title: "Overriding Linters Inline", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Draft the inline markdownlint disable comment.",
+        source: "", hint: "Target constraints: Write HTML comment to disable Markdownlint for the next line only.",
+        checks: [
+            ["Uses valid markdownlint-disable-next-line HTML comment", has(/^<\!--\s*markdownlint-disable-next-line\s*-->$/)]
+        ],
+        model: "<!-- markdownlint-disable-next-line -->"
+    },
+    Q("a-148", "CI/CD Documentation Quality Gates", "AI & style automation", "Hard", "When setting up quality gates for documentation PRs in GitHub Actions, what is the best practice for handling style violations versus syntax errors?", ["Block all PRs on every minor suggestion.", "Fail the build (exit code 1) on structural/syntax errors; post warning comments for minor style suggestions.", "Ignore syntax errors completely.", "Merge PRs automatically without running checks."], 1, "Differentiating fatal pipeline blockers from non-blocking warning comments balances code quality with engineering velocity."),
+    {
+        id: "a-149", title: "GitHub Actions Workflow File for Vale", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write the GitHub Action step YAML.",
+        source: "", hint: "Target constraints: Write step string in YAML calling `errata-ai/vale-action@v2`.",
+        checks: [
+            ["Includes Run Vale step, errata-ai/vale-action@v2, and GITHUB_TOKEN", (t) => /uses:\s*errata-ai\/vale-action@v2/.test(t) && /GITHUB_TOKEN/.test(t)]
+        ],
+        model: "- name: Run Vale\n  uses: errata-ai/vale-action@v2\n  env:\n    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}"
+    },
+    Q("a-150", "Textlint vs Vale Linter Architectures", "AI & style automation", "Hard", "What differentiates Textlint (Node.js engine) from Vale (Go engine) in technical writing tooling stacks?", ["Textlint only works on HTML files.", "Textlint relies on a JavaScript ecosystem with AST plugin rules; Vale is a standalone binary using Go speed and YAML rule configuration.", "Vale cannot run in CI pipelines.", "Textlint does not support Markdown."], 1, "Textlint utilizes JS AST plugins; Vale delivers fast compiled binary execution powered by YAML rules."),
+    Q("a-151", "Chunking Strategies for RAG Documentation Vectors", "AI & style automation", "Hard", "When chunking Markdown documentation files for vector embedding databases, what chunking strategy yields the highest precision for RAG retrieval?", ["Fixed character count splitting (e.g., exactly 500 characters regardless of headings).", "Semantic layout-aware chunking split at H2/H3 header boundaries, preserving full section context blocks.", "Splitting documents into single individual words.", "Embedding the entire 500-page document as a single vector."], 1, "Header-aware semantic chunking keeps related explanations, code snippets, and procedural steps unified within a single vector."),
+    {
+        id: "a-152", title: "Document Metadata Injection for Vector Search", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "State the essential metadata key-value pairs attached to doc vectors.",
+        source: "", hint: "Target constraints: Max 2 sentences. List 3 critical metadata keys to attach to doc vector chunks.",
+        checks: [
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["Lists page_url, product_version, and target_audience", (t) => /page_url/.test(t) && /product_version/.test(t) && /target_audience/.test(t)]
+        ],
+        model: "Attach `page_url`, `product_version`, and `target_audience` metadata to each vector chunk to enable filtered RAG queries."
+    },
+    Q("a-153", "Mitigating \"Lost in the Middle\" RAG Phenomenon", "AI & style automation", "Hard", "How can context engineers prevent LLMs from missing critical technical rules located in the middle of long retrieved contexts?", ["Place critical operational rules and system constraints at the extreme top (system prompt) and extreme bottom of the context payload.", "Write system prompts in all capital letters.", "Duplicate the entire context 5 times.", "Remove all formatting tags from context."], 0, "LLMs attend most strongly to tokens located at the absolute beginning and end of long context windows."),
+    {
+        id: "a-154", title: "Draft RAG System Grounding Guardrail", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write a prompt clause instructing the model to fall back when context lacks sufficient facts.",
+        source: "", hint: "Target constraints: Max 20 words. Write prompt clause instructing model to fallback when context is insufficient.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Instructs model to state unavailability when context lacks facts", (t) => /lacks|insufficient|missing|unavailable/i.test(t) && /context|source/i.test(t)]
+        ],
+        model: "If the provided context lacks sufficient facts to answer, state 'Information unavailable in source docs' and stop."
+    },
+    Q("a-155", "RAG Vector Overlap Settings", "AI & style automation", "Hard", "Why is a 10–20% token overlap between consecutive text chunks used in documentation vector indexing?", ["To double total vector database storage size.", "To prevent loss of semantic context for sentences split right across chunk boundaries.", "To auto-correct typos during chunking.", "It is an outdated legacy requirement."], 1, "Overlapping ensures that concepts spanning across artificial boundaries maintain semantic completeness in adjacent chunks."),
+    {
+        id: "a-156", title: "RAG Triad Evaluation Metrics", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "State the 3 metrics used to score RAG pipeline quality.",
+        source: "", hint: "Target constraints: Max 25 words. Name the 3 core metrics of the RAG Triad benchmark.",
+        checks: [
+            ["25 words or fewer", max(25)],
+            ["Names Context Relevance, Groundedness/Faithfulness, and Answer Relevance", (t) => /context relevance/i.test(t) && /groundedness|faithfulness/i.test(t) && /answer relevance/i.test(t)]
+        ],
+        model: "The RAG Triad metrics are Context Relevance, Groundedness (Faithfulness), and Answer Relevance."
+    },
+    Q("a-157", "Measuring Documentation Faithfulness (Groundedness)", "AI & style automation", "Hard", "How does an \"LLM-as-a-Judge\" evaluation script measure the Groundedness score of an AI-generated documentation draft?", ["By counting total words in the answer.", "By checking if every claim made in the generated text is directly supported by facts present in the reference source context.", "By measuring generation speed in seconds.", "By checking spelling accuracy against a standard dictionary."], 1, "Groundedness verifies that statements in the output have 100% factual provenance in the context."),
+    {
+        id: "a-158", title: "Prompting for Negative Constraint Audits", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Draft the prompt negative constraint.",
+        source: "", hint: "Target constraints: Write system instruction prohibiting invented API parameters. Max 15 words.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["Prohibits inventing parameters/endpoints not in source schema", (t) => /never|do not/i.test(t) && /parameter|endpoint|flag/i.test(t) && /schema|source/i.test(t)]
+        ],
+        model: "Never generate API parameters, flags, or endpoints that do not exist in the source schema."
+    },
+    Q("a-159", "Semantic Similarity vs Exact String Matching", "AI & style automation", "Hard", "Why is BLEU/ROUGE string matching inadequate for evaluating technical writing AI outputs compared to semantic embedding distance?", ["BLEU scores take too long to run.", "BLEU penalizes valid paraphrases and technical rewrites that convey identical meaning using different words.", "ROUGE scores require GPU processing.", "Semantic embeddings only work on code files."], 1, "N-gram matching metrics (BLEU/ROUGE) penalize valid stylistic rewrites that preserve semantic accuracy."),
+    {
+        id: "a-160", title: "LLM Judge Prompt Design for Style Guide Audits", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write the prompt for an LLM style judge.",
+        source: "", hint: "Target constraints: Max 25 words. Draft prompt asking LLM judge to flag passive voice in JSON.",
+        checks: [
+            ["25 words or fewer", max(25)],
+            ["Asks for passive voice audit and JSON output schema", (t) => /passive voice/i.test(t) && /json/i.test(t) && /sentence/i.test(t)]
+        ],
+        model: "Audit the input text for passive voice. Return JSON list: `[{\"sentence\": \"...\", \"passive_verb\": \"...\"}]`."
+    },
+    Q("a-161", "Preserving Code Syntax During PII Anonymization", "AI & style automation", "Hard", "When running automated script redaction on API payload logs before AI prompt injection, how should sensitive user IDs be replaced?", ["Delete the lines containing user IDs completely.", "Replace real values with consistent deterministic dummy placeholders (e.g., `usr _anon _1024`) to preserve structural relational integrity.", "Replace IDs with random special characters (`***`).", "Change data type from String to Boolean."], 1, "Deterministic surrogate placeholders maintain structural payload relationships without exposing real user data."),
+    {
+        id: "a-162", title: "Anonymizing Enterprise Database Connection Strings", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Rewrite this database connection string, replacing credentials and internal host/database names with `<USER>`, `<PASSWORD>`, `<HOST>`, and `<DB>`.",
+        source: "postgres://admin:SecretPass123@db.internal.corp:5432/production", hint: "Target constraints: Anonymize text: `postgres://admin:SecretPass123@db.internal.corp:5432/production`.",
+        checks: [
+            ["Masks user, password, host, and db with placeholders", (t) => /<USER>/.test(t) && /<PASSWORD>/.test(t) && /<HOST>/.test(t) && /<DB>/.test(t)],
+            ["Removes raw credentials and internal domain", hasNot(/admin|SecretPass123|db\.internal\.corp|production/)]
+        ],
+        model: "postgres://<USER>:<PASSWORD>@<HOST>:5432/<DB>"
+    },
+    Q("a-163", "HIPAA/GDPR Compliance in AI Docs Pipelines", "AI & style automation", "Hard", "Under GDPR regulations, what data security requirement applies when enterprise writers use cloud LLM APIs to translate healthcare docs?", ["Prompts must be sent via standard HTTP GET requests.", "Data Processing Agreements (DPAs) must be signed confirming zero data retention and zero training on prompt payloads.", "Documentation must be published in German only.", "AI translation is strictly prohibited by law."], 1, "Regulatory compliance demands formal DPAs prohibiting AI vendors from storing or retraining on enterprise prompt data."),
+    {
+        id: "a-164", title: "Writing Automated Presidio Redaction Rules", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "State the purpose of Microsoft Presidio in data sanitization.",
+        source: "", hint: "Target constraints: Write 1 sentence explaining Microsoft Presidio's role in AI pipelines. Max 20 words.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Explains Presidio detects and redacts PII", (t) => /presidio/i.test(t) && /pii/i.test(t) && /redact|detect/i.test(t)]
+        ],
+        model: "Presidio automatically detects and redacts PII entities in text using customizable NLP models and regular expressions."
+    },
+    Q("a-165", "Risk of Prompt Injection via External Docs", "AI & style automation", "Hard", "What is an Indirect Prompt Injection attack in RAG-powered documentation portals?", ["A user typing fast in the search bar.", "Malicious instructions embedded in scraped external web pages that override system prompts when ingested into the RAG context.", "A database crash caused by invalid JSON formatting.", "Loss of internet connection during LLM API calls."], 1, "Indirect prompt injection occurs when ingested third-party content contains hidden text instructions designed to hijack LLM behavior."),
+    Q("a-166", "Choosing Between Fine-Tuning and RAG for Technical Docs", "AI & style automation", "Hard", "Why is Retrieval-Augmented Generation (RAG) superior to Model Fine-Tuning for documenting fast-changing software products?", ["Fine-tuning models costs zero dollars.", "RAG dynamically fetches real-time updated docs without requiring expensive model retraining on every product release.", "Fine-tuned models never hallucinate.", "RAG requires no vector storage."], 1, "RAG separates knowledge storage (vector DB updated instantly) from reasoning (base LLM) , avoiding retraining overhead."),
+    {
+        id: "a-167", title: "Model Fine-Tuning Utility in Docs", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "State the optimal use case for fine-tuning rather than RAG in technical communication.",
+        source: "", hint: "Target constraints: Max 2 sentences. Identify the 1 specific writing task best solved by fine-tuning rather than RAG.",
+        checks: [
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["Identifies tone, style rules, or syntax adaptation (not factual lookup)", (t) => /tone|style|syntax|format/i.test(t)]
+        ],
+        model: "Fine-tuning excels at teaching an LLM to consistently replicate custom tone, complex style guide rules, and domain XML syntax formatting."
+    },
+    Q("a-168", "Hybrid Search Architecture in Technical Docs", "AI & style automation", "Hard", "What is \"Hybrid Search\" in documentation retrieval systems, and why is it recommended for developer docs?", ["Searching both Google and Bing simultaneously.", "Combining dense vector semantic search (for natural language queries) with sparse keyword search (BM25 for exact API flags/methods).", "Searching text files and image files using OCR.", "Searching in both light and dark display modes."], 1, "Hybrid search combines semantic intent understanding (dense vectors) with exact code/symbol keyword matching (BM25)."),
+    {
+        id: "a-169", title: "Reciprocal Rank Fusion (RRF) Logic", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "State the purpose of RRF in retrieval pipelines.",
+        source: "", hint: "Target constraints: Max 20 words. Explain the role of RRF in hybrid doc search.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Explains combining and re-ranking BM25 keyword and vector results", (t) => /bm25|keyword/i.test(t) && /vector/i.test(t) && /re-rank|combin/i.test(t)]
+        ],
+        model: "RRF re-ranks and combines search results from keyword BM25 and vector algorithms into a single optimized result list."
+    },
+    Q("a-170", "Self-Querying Vector Indexing", "AI & style automation", "Hard", "What does a \"Self-Query Retriever\" execute when a user queries: \"Show me Python SDK setup steps for v2.4\"?", ["Returns all Python files in the database.", "Uses an LLM to parse the query into semantic text (\"setup steps\") and explicit metadata filters (`language=\"python\"`, `version=\"2.4\"`).", "Deletes old version documentation.", "Asks the user to type the query in JSON format."], 1, "Self-querying extracts structured metadata filters from natural language input to refine vector retrieval precision. Mixed Advanced Diagnostic Scenarios (Questions 171–185)"),
+    Q("a-171", "Managing Monorepo Merge Conflicts in Docs", "AI & style automation", "Hard", "In a high-velocity monorepo with 50+ engineers editing docs daily, how can writers minimize git merge conflicts on main TOC files?", ["Lock the repo so only writers can edit files.", "Use auto-generating menu structures based on folder hierarchy metadata rather than maintaining a single central manual TOC file.", "Commit changes directly to main without branches.", "Edit docs once per quarter."], 1, "Folder-based auto-generated sidebar configs eliminate central file contention points in monorepos."),
+    {
+        id: "a-172", title: "Documenting Breaking REST Schema Changes", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Draft a warning callout for removing property `user_phone` in API v3 and migrating to `phone_number`.",
+        source: "", hint: "Target constraints: Max 2 sentences. Write breaking change warning for field removal.",
+        checks: [
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["Includes Warning label, user_phone removal, and phone_number migration", (t) => /warning/i.test(t) && /user_phone/.test(t) && /phone_number/.test(t)]
+        ],
+        model: "Warning: Property `user_phone` is removed in API v3. Migrate client payloads to use the `phone_number` field."
+    },
+    Q("a-173", "Measuring Content Reuse Ratio", "AI & style automation", "Hard", "How is Content Reuse Ratio calculated in enterprise CCMS/DITA environments?", ["Total words published divided by total authoring salary.", "Percentage of published content instances generated via reusable components/conrefs versus unique authored text.", "Number of page views per month.", "Number of PDF files generated per day."], 1, "Measures operational efficiency by calculating the proportion of published content built from shared single-sourced components."),
+    {
+        id: "a-174", title: "Draft Code Syntax Rule for Vale", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write the Vale YAML existence rule.",
+        source: "", hint: "Target constraints: Write YAML rule flagging generic variable names `foo` or `bar`. Max 5 lines.",
+        checks: [
+            ["5 YAML lines or fewer", (t) => lines(t).length <= 5],
+            ["Includes extends: existence, tokens, foo, and bar", (t) => /extends:\s*existence/.test(t) && /tokens:/.test(t) && /foo/.test(t) && /bar/.test(t)]
+        ],
+        model: "extends: existence\nmessage: \"Do not use placeholder names '%s' in code examples.\"\ntokens:\n  - foo\n  - bar"
+    },
+    Q("a-175", "Handling Intermittent API Rate Limits in Code Docs", "AI & style automation", "Hard", "What implementation detail must be documented when explaining API rate limit resilience to developer consumers?", ["Tell developers to wait 24 hours between calls.", "Document exponential backoff algorithm implementation alongside handling `429 Too Many Requests` responses.", "Instruct developers to disable rate limits on their account.", "Omit rate limit discussions to prevent confusion."], 1, "Comprehensive developer docs mandate detailing `429` status code handling and exponential backoff retry patterns."),
+    {
+        id: "a-176", title: "Refactoring Ambiguous Technical Statements", cat: "Concise writing", diff: "Hard", type: "write",
+        prompt: "Rewrite this following the constraints: Rephrase text to eliminate ambiguity. Max 18 words. Imperative voice.",
+        source: "The file should be saved by clicking the button after editing is completed.", hint: "Target constraints: Rephrase text to eliminate ambiguity. Max 18 words. Imperative voice.",
+        checks: [
+            ["18 words or fewer", max(18)],
+            ["No passive voice or nominalization (should be, completed)", hasNot(/should be|completed/i)],
+            ["Uses imperative verbs (edit and select Save)", (t) => /edit/i.test(t) && /select/i.test(t) && /save/i.test(t)]
+        ],
+        model: "Edit the file, and then select **Save**."
+    },
+    Q("a-177", "Semantic Versioning Deprecation Timeline Guidelines", "Release notes", "Hard", "What is the industry-standard minimum notice period for deprecating core enterprise API endpoints before total removal?", ["24 hours", "7 days", "90 to 180 days (with explicit sunset warnings rendered in logs and documentation)", "Deprecation notice is optional."], 2, "Enterprise APIs require a minimum 90–180 day deprecation window with advance notice to avoid breaking production workloads."),
+    {
+        id: "a-178", title: "YAML Frontmatter Schema Validation", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "Code the YAML frontmatter block with `title`, `sidebar_position`, and `tags`.",
+        source: "", hint: "Target constraints: Write valid Markdown YAML frontmatter with `title`, `sidebar_position`, and `tags`.",
+        checks: [
+            ["Includes YAML frontmatter delimiters (---)", (t) => (t.match(/^---$/gm) || []).length >= 2],
+            ["Includes title, sidebar_position, and tags", (t) => /title:/.test(t) && /sidebar_position:/.test(t) && /tags:/.test(t)]
+        ],
+        model: "---\ntitle: Quickstart Guide\nsidebar_position: 1\ntags: [api, setup]\n---"
+    },
+    Q("a-179", "Cross-Language SDK Code Parity", "AI & style automation", "Hard", "How do developer documentation teams maintain parity across SDK samples written in 5 different programming languages?", ["Hire 5 separate writing teams who write independent code examples.", "Use centralized test-driven code snippet repositories where code blocks are executed against real integration APIs during CI builds.", "Write code samples in pseudo-code only.", "Translate Python directly to Java using automated regex."], 1, "Executable, test-driven code snippet repos integrated into CI verify code sample correctness across languages."),
+    {
+        id: "a-180", title: "OpenAPI Security Scheme Definition", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Code the YAML security scheme block.",
+        source: "", hint: "Target constraints: Write YAML declaration for API Key security scheme passed in header `X-API-Key`.",
+        checks: [
+            ["Includes type: apiKey, in: header, and name: X-API-Key", (t) => /type:\s*apiKey/.test(t) && /in:\s*header/.test(t) && /name:\s*X-API-Key/.test(t)]
+        ],
+        model: "ApiKeyAuth:\ntype: apiKey\nin: header\nname: X-API-Key"
+    },
+    Q("a-181", "Structural Hierarchy in Troubleshooting Topics", "AI & style automation", "Hard", "What is the standard structural layout for a technical troubleshooting topic?", ["Resolution -> Problem -> Root Cause", "Problem Description -> Symptom/Error Message -> Root Cause -> Solution Steps", "Code Snippet -> Marketing Summary", "Table of contents only"], 1, "Standard troubleshooting hierarchy leads with symptom identification followed by cause and step-by-step resolution."),
+    {
+        id: "a-182", title: "Converting Legacy Passive Help Topics", cat: "Concise writing", diff: "Hard", type: "write",
+        prompt: "Rewrite this following the constraints: Rephrase text in active voice second person. Max 15 words.",
+        source: "An application key must be generated by the user in the portal.", hint: "Target constraints: Rephrase text in active voice second person. Max 15 words.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["No passive construction (must be generated by)", hasNot(/must be generated by/i)],
+            ["Uses active imperative for generating application key", (t) => /generate/i.test(t) && /application key/i.test(t)]
+        ],
+        model: "Generate an application key in the developer portal."
+    },
+    Q("a-183", "Content Strategy for Multi-Tenant Documentation", "Content strategy", "Hard", "When documenting white-label software deployed across multiple enterprise clients with custom branding, how should UI labels be authored?", ["Hardcode the primary customer's brand name.", "Use single-source variable tokens replaced at build time via deployment environment parameters.", "Duplicate the entire documentation repository for each client.", "Omit UI label references entirely."], 1, "Build-time variable substitution allows multi-tenant publishing from a single core content repository."),
+    {
+        id: "a-184", title: "Regex Matching Malformed JSON Trailing Commas", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write the regex pattern.",
+        source: "", hint: "Target constraints: Write regex targeting trailing comma before closing brace `},` or `]`.",
+        checks: [
+            ["Matches comma, optional whitespace, and closing } or ]", (t) => /,\\s\*/.test(t) && /\}|\]/.test(t)]
+        ],
+        model: "`,\\s*([\\}\\]])`"
+    },
+    Q("a-185", "OpenTelemetry & Observability Documentation", "AI & style automation", "Hard", "When documenting distributed tracing integrations, what three telemetry signals must be defined?", ["Logs, Metrics, and Traces (The 3 Pillars of Observability)", "Passwords, Keys, and Tokens", "HTML, CSS, and JavaScript", "Inputs, Outputs, and Exceptions"], 0, "OpenTelemetry architectures define telemetry data across Logs, Metrics, and Traces. Final Mastery Diagnostics (Questions 186–200)"),
+    {
+        id: "a-186", title: "Vale Governance Rule for Code Block Language Tags", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Code the Vale rule YAML.",
+        source: "", hint: "Target constraints: Write Vale rule ensuring every code fence specifies a language string. Max 5 lines.",
+        checks: [
+            ["5 YAML lines or fewer", (t) => lines(t).length <= 5],
+            ["Includes extends: existence, scope: raw, and ```\\n pattern", (t) => /extends:\s*existence/.test(t) && /scope:\s*raw/.test(t) && /```/.test(t)]
+        ],
+        model: "extends: existence\nmessage: \"Specify a language tag on all code fences.\"\nscope: raw\nraw:\n  - '```\\n'"
+    },
+    Q("a-187", "Microservices Architecture Diagram Standards", "AI & style automation", "Hard", "Which visual standard improves diagram scannability in enterprise technical architecture guides?", ["Use 15 different random colors for arrows.", "Standardize on consistent notation frameworks (e.g., C4 Model) and include explicit data flow direction arrows and legends.", "Omit all text labels from diagrams.", "Save all diagrams as animated low-resolution GIFs."], 1, "Structural notation models (such as C4) and clear directional data keys maximize architectural legibility."),
+    {
+        id: "a-188", title: "GraphQL Query Parameter Documentation", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Write the GraphQL comment line (`\"` string or `#`).",
+        source: "", hint: "Target constraints: Write GraphQL schema inline doc comment for argument `limit`. Max 15 words.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["Uses GraphQL docstring delimiters (\"\"\")", has(/^"""[\s\S]*"""$/)],
+            ["Documents maximum items and default 20", (t) => /maximum|max/i.test(t) && /20/.test(t)]
+        ],
+        model: "\"\"\"Specifies maximum number of items to return. Default is 20.\"\"\""
+    },
+    Q("a-189", "Strategy for Deprecating CLI Flags", "AI & style automation", "Hard", "How should a CLI tool flag be deprecated in terminal output and docs?", ["Throw a fatal error and crash the terminal immediately.", "Print a warning message to `stderr` indicating flag deprecation and showing the replacement flag while permitting execution.", "Silently ignore the flag.", "Delete the flag description from help output without notice."], 1, "Printing non-fatal deprecation notices to `stderr` alerts developers while avoiding breaking existing automated scripts."),
+    {
+        id: "a-190", title: "Re-writing Complex Technical Jargon", cat: "Concise writing", diff: "Hard", type: "write",
+        prompt: "Explain \"synchronous blocking I/O\" simply.",
+        source: "", hint: "Target constraints: Max 20 words. Plain language conversion for \"synchronous blocking I/O\".",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Avoids jargon (synchronous, blocking, I/O)", hasNot(/synchronous|blocking|i\/o/i)],
+            ["Explains pausing/waiting before next step", (t) => /paus|wait/i.test(t) && /finish|next/i.test(t)]
+        ],
+        model: "The system pauses and waits for the data read operation to finish before running the next step."
+    },
+    Q("a-191", "Key Metric for Technical Writing Team Impact", "AI & style automation", "Hard", "Which metric best demonstrates the business value of high-quality developer documentation to executive leadership?", ["Total line count of Markdown written.", "Reduction in support ticket volume (Deflection Rate) and reduced Time-to-First-Hello-World for developers.", "Number of Commits pushed per day.", "Number of adjectives used in topics."], 1, "Support ticket deflection and accelerated developer onboarding directly prove ROI to executive stakeholders."),
+    {
+        id: "a-192", title: "OpenAPI Server Object URL Templating", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Code the OpenAPI YAML server block.",
+        source: "", hint: "Target constraints: Write YAML `servers` object with parameterized `region` variable. Max 5 lines.",
+        checks: [
+            ["5 YAML lines or fewer", (t) => lines(t).length <= 5],
+            ["Includes servers:, {region} URL placeholder, and variables: region:", (t) => /servers:/.test(t) && /\{region\}/.test(t) && /variables:/.test(t)]
+        ],
+        model: "servers:\n- url: https://{region}.api.example.com/v1\nvariables:\nregion:\ndefault: us-east"
+    },
+    Q("a-193", "Managing Multi-Language Translation Workflows (Localization/L10n)", "AI & style automation", "Hard", "What file format is standard for exchanging translatable content chunks with Localization Service Providers (LSPs)?", ["`.pdf`", "XLIFF (`.xliff` / `.xlf`)", "`.png`", "`.docx`"], 1, "XLIFF (XML Localisation Interchange File Format) is the global standard for localization translation tools."),
+    {
+        id: "a-194", title: "Auditing LLM Documentation Outputs for Style Compliance", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "State the post-processing execution step.",
+        source: "", hint: "Target constraints: Max 20 words. Write 1 rule for LLM post-processing style filters.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Mentions Vale linter before publishing", (t) => /vale/i.test(t) && /publish|before/i.test(t)]
+        ],
+        model: "Pass all AI-generated Markdown drafts through Vale linters before publishing to catch style guide violations automatically."
+    },
+    Q("a-195", "Handling CORS (Cross-Origin Resource Sharing) Docs", "AI & style automation", "Hard", "When documenting web browser API integration, why must CORS header requirements be specified?", ["CORS speeds up CSS rendering.", "Browsers block cross-domain JavaScript API requests unless the server returns appropriate `Access-Control-Allow-Origin` headers.", "CORS encrypts database storage.", "CORS replaces API tokens."], 1, "Browser security models enforce CORS; developer docs must explain required server response headers."),
+    {
+        id: "a-196", title: "Drafting an API Endpoint Summary Table", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Write the Markdown table row.",
+        source: "", hint: "Target constraints: Format 1 row in Markdown table listing `GET /v1/health` endpoint.",
+        checks: [
+            ["Uses Markdown table pipes (| ... |)", has(/^\|.+\|$/)],
+            ["Includes GET, /v1/health, and health status description", (t) => /\bGET\b/.test(t) && /\/v1\/health/.test(t) && /health/i.test(t)]
+        ],
+        model: "| GET | /v1/health | Public | Returns system health and status checks. |"
+    },
+    Q("a-197", "Single-Sourcing API Docs Across Multiple SDK Languages", "AI & style automation", "Hard", "What tool framework allows generating documentation portals directly from code comments across multiple programming languages?", ["Doxygen / TypeDoc / Sphinx", "Microsoft Word", "Adobe InDesign", "Google Docs"], 0, "Source-code documentation generators parse inline code comments to build reference portals automatically."),
+    {
+        id: "a-198", title: "Converting Unstructured Error Notes into Matrix Format", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Write the Markdown table header row.",
+        source: "", hint: "Target constraints: Write Markdown table header for an Error Reference guide. 4 columns.",
+        checks: [
+            ["Uses Markdown table header with 4 columns", (t) => (t.match(/\|/g) || []).length >= 5],
+            ["Includes Error Code, HTTP Status, Description, Actionable Fix", (t) => /error code/i.test(t) && /http status/i.test(t) && /description/i.test(t) && /fix/i.test(t)]
+        ],
+        model: "| Error Code | HTTP Status | Description | Actionable Fix |"
+    },
+    Q("a-199", "Establishing a Docs-as-Code Style Guide Pipeline", "AI & style automation", "Hard", "What is the most effective approach for rolling out a new enterprise style guide across 200 software developers?", ["Send a 300-page PDF file via email and demand everyone read it.", "Automate core style rules inside Vale/Markdownlint CI/CD pipeline checks so enforcement happens automatically in PRs.", "Host weekly mandatory grammar lectures.", "Reject all developer code PRs manually."], 1, "Automated linting integrated into developer workflows ensures continuous compliance without manual friction."),
+    {
+        id: "a-200", title: "Final Master Rule: Coverage First Principle", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "State the core objective of technical documentation architecture in 1 sentence (max 15 words).",
+        source: "", hint: "Target constraints: State the ultimate goal of technical documentation architecture in 1 sentence. Max 15 words.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Mentions user outcomes and minimal friction", (t) => /user/i.test(t) && /outcome|goal|task/i.test(t) && /friction|rapid|fast/i.test(t)]
+        ],
+        model: "Enable users to achieve accurate outcomes rapidly with minimal cognitive friction."
+    }
+);
+
+/* ---------- AI governance, prompting & workflow optimization across experience tiers ---------- */
+PROBLEMS.push(
+    /* ----- Easy (0–1 Yrs) ----- */
+    Q("ai-e1", "Safe data for public AI tools", "AI & style automation", "Easy", "Which item is safe to paste into a public, unapproved AI chat tool?",
+      ["Customer email addresses from a support ticket", "An internal API key for staging", "A published, public help article paragraph you want to simplify", "Unreleased pricing plans marked confidential"], 2,
+      "Never paste PII, credentials, or confidential unreleased product details into public AI tools. Only public or properly approved, redacted content is safe."),
+    Q("ai-e2", "Verify AI-generated commands", "AI & style automation", "Easy", "An AI assistant suggests a CLI flag that you have not seen before. What should you do before adding it to the docs?",
+      ["Include it if the flag name sounds logical", "Verify it against the actual CLI source code, `--help` output, or an engineer", "Add a note saying the AI suggested it", "Bold the flag so readers notice it"], 1,
+      "AI models can invent plausible-looking flags (hallucinations). Always verify commands and parameters against the real product or an SME."),
+    Q("ai-e3", "Spot the strongest prompt", "AI & style automation", "Easy", "Which prompt will produce the most usable documentation draft?",
+      ["Write some docs about login.", "Make this better.", "Rewrite these 3 bullet points as numbered steps for a non-technical user, starting each step with a verb, in under 60 words.", "Explain everything about our auth system."], 2,
+      "Strong prompts specify the format, audience, style rules, and length limit."),
+    {
+        id: "ai-e4", title: "Draft a summary prompt", cat: "AI & style automation", diff: "Easy", type: "write",
+        prompt: "Write a prompt asking an AI assistant to summarize engineering notes into 3 bullet points for non-technical readers. 10–30 words.",
+        source: "", hint: "Include the task (summarize), format (3 bullet points), and audience (non-technical readers).",
+        checks: [
+            ["10–30 words", range(10, 30)],
+            ["Specifies 3 bullet points", (t) => /3|three/i.test(t) && /bullet/i.test(t)],
+            ["Names the non-technical audience", has(/non-technical|beginner|customer|end user/i)],
+            ["Asks to summarize the notes", has(/summariz/i)]
+        ],
+        model: "Summarize these engineering notes into 3 short bullet points for non-technical readers, using plain language and no jargon."
+    },
+    {
+        id: "ai-e5", title: "AI code verification rule", cat: "AI & style automation", diff: "Easy", type: "write",
+        prompt: "Write a 1-sentence team rule requiring writers to test or verify AI-generated code samples before publishing. Max 20 words.",
+        source: "", hint: "Start with an imperative verb like 'Test' or 'Verify' and mention publishing.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Requires testing or verifying AI code samples", (t) => /test|verify/i.test(t) && /ai/i.test(t) && /code/i.test(t)],
+            ["Mentions before publishing", has(/publish/i)]
+        ],
+        model: "Test and verify every AI-generated code sample against the live product before publishing."
+    },
+    Q("ai-e6", "Best AI use for new writers", "AI & style automation", "Easy", "How can a technical writer best use AI to speed up routine work without sacrificing quality?",
+      ["Auto-publish AI drafts directly to production", "Use AI to generate a first draft or outline from verified SME notes, then edit and fact-check it", "Ask AI to invent missing product behaviors", "Replace peer reviews with AI spellcheck"], 1,
+      "AI accelerates outlining and first-drafting from verified inputs, while human writers remain responsible for accuracy, tone, and review."),
+
+    /* ----- Medium (1–3 Yrs) ----- */
+    Q("ai-m1", "Classify data before prompting", "AI & style automation", "Medium", "You have a support log containing user IDs, IP addresses, and an error message. How should you prepare it before using an approved enterprise AI tool to draft a troubleshooting entry?",
+      ["Paste the entire raw log as-is", "Redact or replace user IDs and IP addresses with placeholders like `<USER_ID>` and `<IP_ADDRESS>` first", "Only remove the error message", "Convert the log to a screenshot and upload it"], 1,
+      "Even with enterprise tools, data minimization requires stripping PII and identifiers before prompting."),
+    Q("ai-m2", "Optimize SME prep with AI", "AI & style automation", "Medium", "Engineering sends you a dense 10-page design spec before a 30-minute SME interview. What is the most effective way to use AI to prepare?",
+      ["Ask AI to write the final user guide without talking to the SME", "Ask AI to extract key user workflows, undefined terms, and open questions to guide your interview", "Paste the spec into your doc site as an FAQ", "Skip the interview because the spec is long enough"], 1,
+      "Using AI to surface gaps and targeted questions makes short SME interviews much more productive."),
+    {
+        id: "ai-m3", title: "Prompt for audience & tone", cat: "AI & style automation", diff: "Medium", type: "write",
+        prompt: "Draft a prompt asking AI to rewrite a jargon-heavy paragraph for small-business owners. Specify the audience, active voice, and a 50-word limit. 15–40 words.",
+        source: "", hint: "Name the audience, require active voice, and state the 50-word cap.",
+        checks: [
+            ["15–40 words", range(15, 40)],
+            ["Names small-business owners as the audience", has(/small[- ]business/i)],
+            ["Requires active voice", has(/active voice/i)],
+            ["Sets a 50-word limit", has(/50[- ]word|50 words/i)]
+        ],
+        model: "Rewrite this paragraph for small-business owners in plain language. Use active voice, avoid technical jargon, and keep it under 50 words."
+    },
+    {
+        id: "ai-m4", title: "Prompt for release notes", cat: "AI & style automation", diff: "Medium", type: "write",
+        prompt: "Write a prompt that turns raw commit notes into customer-facing release notes grouped under New and Fixed, excluding internal refactors. 15–45 words.",
+        source: "", hint: "Include the headings New and Fixed, customer focus, and what to exclude.",
+        checks: [
+            ["15–45 words", range(15, 45)],
+            ["Mentions New and Fixed headings", (t) => /\bnew\b/i.test(t) && /\bfixed\b/i.test(t)],
+            ["Excludes internal refactors or chores", has(/exclude|omit|skip|ignore|internal|refactor/i)],
+            ["Specifies customer-facing release notes", has(/customer|user|release notes?/i)]
+        ],
+        model: "Turn these commit notes into customer-facing release notes grouped under New and Fixed headings. Exclude internal refactors and chores, and focus on user impact."
+    },
+    Q("ai-m5", "Accountability for AI drafts", "AI & style automation", "Medium", "A writer publishes an AI-assisted API guide that contains an incorrect authentication header, breaking customer integrations. Who is accountable for the error?",
+      ["The AI model vendor", "The documentation team and the writer who published it without verification", "The customer who copied the example", "The linter tool"], 1,
+      "Human-in-the-loop governance means writers and reviewers own the technical accuracy of published documentation, regardless of whether AI assisted with the draft."),
+    {
+        id: "ai-m6", title: "AI post-editing checklist", cat: "AI & style automation", diff: "Medium", type: "write",
+        prompt: "Write a 2-step post-editing checklist for reviewing AI-generated drafts: one step for factual accuracy and one for style-guide compliance. 15–35 words.",
+        source: "", hint: "Use numbered steps (1. and 2.) starting with verbs.",
+        checks: [
+            ["15–35 words", range(15, 35)],
+            ["2 numbered steps", (t) => stepsOf(t).length === 2],
+            ["Covers factual accuracy or SME verification", has(/fact|accura|verify|source|sme/i)],
+            ["Covers style-guide compliance", has(/style|voice|tone|lint/i)]
+        ],
+        model: "1. Verify all commands, endpoints, and facts against source code or an SME.\n2. Edit the draft for active voice, plain language, and style-guide compliance."
+    },
+
+    /* ----- Hard (3+ Yrs) ----- */
+    Q("ai-h1", "Risk-tiering AI doc workflows", "AI & style automation", "Hard", "Which documentation type carries the highest hallucination risk and requires the strictest human SME sign-off when drafted with AI?",
+      ["Internal team glossary definitions", "Release-note formatting templates", "Security, authentication, and billing API integration guides", "UI button-label brainstorming"], 2,
+      "Errors in security, auth, or billing docs can cause outages, data leaks, or financial loss, so they require mandatory SME verification."),
+    Q("ai-h2", "Standardize team prompt libraries", "AI & style automation", "Hard", "As a docs lead, how should you govern reusable AI prompts across a 12-person writing team?",
+      ["Let each writer keep private prompts in personal notes", "Store version-controlled prompt templates in Git alongside style rules, with owners and review cycles", "Ban all prompt sharing", "Hardcode prompts inside published Markdown files"], 1,
+      "Version-controlled prompt libraries in Git ensure consistent tone, enforce governance guardrails, and allow peer review when style rules evolve."),
+    {
+        id: "ai-h3", title: "Enterprise AI governance clause", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write an org-wide AI governance policy clause for technical writers covering approved tools, PII/secret redaction, and mandatory human review. 25–60 words.",
+        source: "", hint: "Use clear policy language ('must', 'only') and cover all three governance pillars.",
+        checks: [
+            ["25–60 words", range(25, 60)],
+            ["Requires using approved AI tools only", has(/approved/i)],
+            ["Requires redacting PII or secrets", (t) => /redact|strip|remove/i.test(t) && /pii|secret|credential|confidential/i.test(t)],
+            ["Mandates human or SME review before publishing", (t) => /human|sme|writer|peer/i.test(t) && /review|verify|sign-off/i.test(t)]
+        ],
+        model: "Writers may use only company-approved AI tools and must redact all PII, credentials, and confidential data before prompting. Every AI-assisted draft requires human editing and SME technical review before publication."
+    },
+    {
+        id: "ai-h4", title: "Grounded task-topic system prompt", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Draft a system prompt for generating Markdown task procedures from SME notes, enforcing strict grounding (no invented UI labels) and numbered verb-first steps. 25–60 words.",
+        source: "", hint: "Include format (numbered steps), verb-first rule, and strict grounding against inventing UI labels.",
+        checks: [
+            ["25–60 words", range(25, 60)],
+            ["Requires Markdown numbered steps starting with verbs", (t) => /numbered/i.test(t) && /verb/i.test(t)],
+            ["Forbids inventing UI labels or unstated steps", (t) => /never|do not|only/i.test(t) && /invent|fabricat|ui|provided notes|context/i.test(t)]
+        ],
+        model: "Generate a Markdown task procedure using only the provided SME notes. Format steps as a numbered list starting each step with an imperative verb. Never invent UI labels, settings paths, or behaviors not explicitly stated in the notes."
+    },
+    Q("ai-h5", "AI code sample licensing & IP risk", "AI & style automation", "Hard", "Why should technical writing leads require license/provenance checks or internal templates for AI-generated multi-line SDK code examples?",
+      ["AI models always output code in the wrong language", "Unreviewed AI-generated code may reproduce restrictive open-source snippets or insecure patterns", "Markdown cannot render long code blocks", "Linters automatically delete code blocks"], 1,
+      "Governance policies require checking for licensing conflicts, insecure defaults, and deprecated patterns in generated code samples."),
+    {
+        id: "ai-h6", title: "Measure AI workflow impact", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write a 1–2 sentence metric statement to evaluate whether AI-assisted drafting improves documentation velocity without increasing post-release doc bugs. 15–40 words.",
+        source: "", hint: "Pair a speed/velocity metric (e.g., draft cycle time) with a quality guardrail (e.g., doc bug rate).",
+        checks: [
+            ["15–40 words", range(15, 40)],
+            ["1–2 sentences", (t) => sentences(t).length >= 1 && sentences(t).length <= 2],
+            ["Includes a velocity metric (time, cycle, hours, throughput)", has(/time|cycle|velocity|hours|speed|throughput/i)],
+            ["Includes a quality guardrail (bug, error, ticket, accuracy)", has(/bug|error|ticket|accura|defect|rework/i)]
+        ],
+        model: "Measure median draft-to-publish cycle time alongside post-release documentation bug tickets to confirm AI speeds up delivery without degrading technical accuracy."
+    }
+);
+
 const WRITING_GUIDANCE = {
     "cut-fluff": { pattern: "Refactoring & plain language", persona: "Product user", format: "Concise instruction", styleGuide: "Task-specific plain-language rules" },
     "active-voice": { pattern: "Refactoring & plain language", persona: "Product user", format: "Active-voice sentence rewrite", styleGuide: "Task-specific active-voice rule" },
@@ -1325,7 +2541,108 @@ const WRITING_GUIDANCE = {
     "w-alt-text": { pattern: "Editorial quality & accessibility", persona: "Reader using the help article, including screen-reader users", format: "Alt text", styleGuide: "Task-specific accessibility rules" },
     "w-link-text": { pattern: "Editorial quality & accessibility", persona: "Reader looking for the password policy", format: "Descriptive link text", styleGuide: "Task-specific accessibility rules" },
     "w-inclusive-rewrite": { pattern: "Refactoring & plain language", persona: "Team member reading configuration instructions", format: "Inclusive sentence rewrite", styleGuide: "Task-specific inclusive-language rules" },
-    "w-present-tense": { pattern: "Refactoring & plain language", persona: "Product user", format: "Present-tense sentence rewrite", styleGuide: "Task-specific tense rule" }
+    "w-present-tense": { pattern: "Refactoring & plain language", persona: "Product user", format: "Present-tense sentence rewrite", styleGuide: "Task-specific tense rule" },
+    "c-002": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Max 15 words. Active voice imperative. No passive verbs (is/was/been).", styleGuide: "Writers Lab curriculum rubric" },
+    "c-004": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Rephrase in second person (\"you\"). Exactly 1 sentence. No em-dashes. Max 18", styleGuide: "Writers Lab curriculum rubric" },
+    "c-006": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Max 25 words. Define the concept inline without jargon.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-008": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Max 2 sentences. Eliminate unexplained acronyms.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-010": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Replace \"etc.\" / \"and so on\". Max 20 words.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-012": { pattern: "Editorial quality & accessibility", persona: "Technical documentation reader", format: "Remove all em-dashes (—) / en-dashes (–). Max 2 sentences.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-014": { pattern: "Editorial quality & accessibility", persona: "Technical documentation reader", format: "Format code inline. Exactly 1 sentence.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-016": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Lead with action in Sentence 1. Max 20 words. Strip meta filler.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-018": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Max 15 words. Single direct statement.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-020": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Max 12 words. Remove directional self-references.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-022": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Replace Latin abbreviations. Max 18 words.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-024": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Active imperative. Max 10 words.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-027": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Format as Markdown table row. Columns: Field, Type, Required, Description. Max 30 words.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-029": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Max 20 words. 1-sentence description for 400 Bad Request.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-031": { pattern: "API reference & support", persona: "Technical documentation reader", format: "3-step numbered Markdown list. Imperative active verbs only.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-033": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Max 15 words. Direct imperative lead-in.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-035": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Max 2 sentences. Max 25 words.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-037": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Max 20 words. Include technical remediation.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-039": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Max 12 words. Actionable user message without system code exposure.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-041": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Max 15 words. Document schema parameter.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-043": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Write single-line YAML `$ref` targeting a `User` model inside components.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-045": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Max 18 words. Specify limit and ceiling.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-047": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Max 2 sentences. Specify sunset date and migration path.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-049": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Max 1 sentence. Code fence format for token syntax.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-052": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Classify content into Concept, Task, or Reference. 1 sentence reason.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-054": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Max 6 words. Imperative task title format.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-057": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Max 6 words. Convert nominalization to active heading.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-059": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Max 10 words total. Create valid H2 and H3 sequential headers.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-062": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Identify reusable candidate. Explain extraction in 1 sentence.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-064": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Max 15 words. Craft a generic database deletion warning.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-067": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Convert text into Markdown table. Columns: OS, RAM, Disk.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-069": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Identify structural error in using a table for 4 sequential steps. 1 sentence fix.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-072": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Create Markdown blockquote note. Max 15 words.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-074": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Max 5 words. Eliminate gerunds.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-077": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Max 25 words. Define persona, task, and 1 explicit operational constraint.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-079": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Max 15 words. Restrict output to pure JSON code blocks.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-082": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Max 20 words. 1-sentence verification step for code snippets.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-084": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Correct technical error in 1 sentence.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-086": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Write Vale `existence` rule flagging the token \"please\". Max 4 YAML lines.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-088": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Explain CI/CD linter integration in 1 sentence. Max 20 words.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-090": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Max 1 sentence. Convert \"No em-dashes\" rule into regex assertion logic.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-092": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Redact sensitive items using `<IP_ADDRESS>` and `<SECRET_KEY>`.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-094": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Max 20 words. Draft 1-sentence corporate AI policy rule.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-097": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Max 2 sentences. Specify structural constraints for list output.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-099": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Max 8 words. Convert passive suggestion into imperative rule.", styleGuide: "Writers Lab curriculum rubric" },
+    "a-102": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Max 25 words. Document a `.proto` field description for `user_id`.", styleGuide: "Writers Lab advanced rubric" },
+    "a-104": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Max 20 words. Include retry interval and max attempts.", styleGuide: "Writers Lab advanced rubric" },
+    "a-106": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Write MDX component tags for Python and Node.js tabs. Max 20 words.", styleGuide: "Writers Lab advanced rubric" },
+    "a-108": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Max 18 words. Active imperative statement for Python client setup.", styleGuide: "Writers Lab advanced rubric" },
+    "a-110": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Max 20 words. List the 2 standard headers developers must check.", styleGuide: "Writers Lab advanced rubric" },
+    "a-112": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Max 2 sentences. Explain the purpose of `discriminator` in OpenAPI polymorphic schemas.", styleGuide: "Writers Lab advanced rubric" },
+    "a-114": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Write YAML declaration requiring Bearer Auth globally. Max 3 lines.", styleGuide: "Writers Lab advanced rubric" },
+    "a-117": { pattern: "Content strategy & information architecture", persona: "Senior technical writer / developer", format: "Max 2 sentences. Explain the purpose of a DITA `subjectScheme` map.", styleGuide: "Writers Lab advanced rubric" },
+    "a-119": { pattern: "Content strategy & information architecture", persona: "Senior technical writer / developer", format: "Write valid XML `<keydef>` tag assigning key `prodname` value \"CloudShield\".", styleGuide: "Writers Lab advanced rubric" },
+    "a-121": { pattern: "Content strategy & information architecture", persona: "Senior technical writer / developer", format: "Max 20 words. State 1 risk of using Git submodules for docs.", styleGuide: "Writers Lab advanced rubric" },
+    "a-123": { pattern: "Content strategy & information architecture", persona: "Senior technical writer / developer", format: "Format 1 command flag in Markdown description list. Max 15 words.", styleGuide: "Writers Lab advanced rubric" },
+    "a-125": { pattern: "Content strategy & information architecture", persona: "Senior technical writer / developer", format: "Write single-line CODEOWNERS pattern assigning `/docs/` path to team `@tech-writers`.", styleGuide: "Writers Lab advanced rubric" },
+    "a-127": { pattern: "Content strategy & information architecture", persona: "Senior technical writer / developer", format: "Write a 1-line redirect rule mapping `/old-path` to `/new-path` with 301 status.", styleGuide: "Writers Lab advanced rubric" },
+    "a-129": { pattern: "Content strategy & information architecture", persona: "Senior technical writer / developer", format: "Max 20 words. State how to automate link validation in CI/CD.", styleGuide: "Writers Lab advanced rubric" },
+    "a-131": { pattern: "Editorial quality & accessibility", persona: "Senior technical writer / developer", format: "Max 25 words. Draft alt text describing a 3-tier cloud architecture diagram.", styleGuide: "Writers Lab advanced rubric" },
+    "a-133": { pattern: "Editorial quality & accessibility", persona: "Senior technical writer / developer", format: "Add accessible HTML `<th>` attribute specifying column scope. 1 line.", styleGuide: "Writers Lab advanced rubric" },
+    "a-135": { pattern: "Editorial quality & accessibility", persona: "Senior technical writer / developer", format: "Rewrite non-accessible link text \"Click here to see API keys\". Max 10 words.", styleGuide: "Writers Lab advanced rubric" },
+    "a-137": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write YAML substitution rule mapping \"backend\" to \"back end\" (noun). Max 6 lines.", styleGuide: "Writers Lab advanced rubric" },
+    "a-139": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write YAML occurrence rule capping sentence length at 30 words. Max 5 lines.", styleGuide: "Writers Lab advanced rubric" },
+    "a-141": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write regex targeting `10.x.x.x` private network IP strings.", styleGuide: "Writers Lab advanced rubric" },
+    "a-143": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write regex pattern capturing helper verbs (is/was/were/been) followed by a word ending in -ed.", styleGuide: "Writers Lab advanced rubric" },
+    "a-145": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write regex targeting trailing whitespace characters before a newline.", styleGuide: "Writers Lab advanced rubric" },
+    "a-147": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write HTML comment to disable Markdownlint for the next line only.", styleGuide: "Writers Lab advanced rubric" },
+    "a-149": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write step string in YAML calling `errata-ai/vale-action@v2`.", styleGuide: "Writers Lab advanced rubric" },
+    "a-152": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Max 2 sentences. List 3 critical metadata keys to attach to doc vector chunks.", styleGuide: "Writers Lab advanced rubric" },
+    "a-154": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Max 20 words. Write prompt clause instructing model to fallback when context is insufficient.", styleGuide: "Writers Lab advanced rubric" },
+    "a-156": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Max 25 words. Name the 3 core metrics of the RAG Triad benchmark.", styleGuide: "Writers Lab advanced rubric" },
+    "a-158": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write system instruction prohibiting invented API parameters. Max 15 words.", styleGuide: "Writers Lab advanced rubric" },
+    "a-160": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Max 25 words. Draft prompt asking LLM judge to flag passive voice in JSON.", styleGuide: "Writers Lab advanced rubric" },
+    "a-162": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Anonymize text: `postgres://admin:SecretPass123@db.internal.corp:5432/production`.", styleGuide: "Writers Lab advanced rubric" },
+    "a-164": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write 1 sentence explaining Microsoft Presidio's role in AI pipelines. Max 20 words.", styleGuide: "Writers Lab advanced rubric" },
+    "a-167": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Max 2 sentences. Identify the 1 specific writing task best solved by fine-tuning rather than RAG.", styleGuide: "Writers Lab advanced rubric" },
+    "a-169": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Max 20 words. Explain the role of RRF in hybrid doc search.", styleGuide: "Writers Lab advanced rubric" },
+    "a-172": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Max 2 sentences. Write breaking change warning for field removal.", styleGuide: "Writers Lab advanced rubric" },
+    "a-174": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write YAML rule flagging generic variable names `foo` or `bar`. Max 5 lines.", styleGuide: "Writers Lab advanced rubric" },
+    "a-176": { pattern: "Refactoring & plain language", persona: "Senior technical writer / developer", format: "Rephrase text to eliminate ambiguity. Max 18 words. Imperative voice.", styleGuide: "Writers Lab advanced rubric" },
+    "a-178": { pattern: "Content strategy & information architecture", persona: "Senior technical writer / developer", format: "Write valid Markdown YAML frontmatter with `title`, `sidebar_position`, and `tags`.", styleGuide: "Writers Lab advanced rubric" },
+    "a-180": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Write YAML declaration for API Key security scheme passed in header `X-API-Key`.", styleGuide: "Writers Lab advanced rubric" },
+    "a-182": { pattern: "Refactoring & plain language", persona: "Senior technical writer / developer", format: "Rephrase text in active voice second person. Max 15 words.", styleGuide: "Writers Lab advanced rubric" },
+    "a-184": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write regex targeting trailing comma before closing brace `},` or `]`.", styleGuide: "Writers Lab advanced rubric" },
+    "a-186": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write Vale rule ensuring every code fence specifies a language string. Max 5 lines.", styleGuide: "Writers Lab advanced rubric" },
+    "a-188": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Write GraphQL schema inline doc comment for argument `limit`. Max 15 words.", styleGuide: "Writers Lab advanced rubric" },
+    "a-190": { pattern: "Refactoring & plain language", persona: "Senior technical writer / developer", format: "Max 20 words. Plain language conversion for \"synchronous blocking I/O\".", styleGuide: "Writers Lab advanced rubric" },
+    "a-192": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Write YAML `servers` object with parameterized `region` variable. Max 5 lines.", styleGuide: "Writers Lab advanced rubric" },
+    "a-194": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Max 20 words. Write 1 rule for LLM post-processing style filters.", styleGuide: "Writers Lab advanced rubric" },
+    "a-196": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Format 1 row in Markdown table listing `GET /v1/health` endpoint.", styleGuide: "Writers Lab advanced rubric" },
+    "a-198": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Write Markdown table header for an Error Reference guide. 4 columns.", styleGuide: "Writers Lab advanced rubric" },
+    "a-200": { pattern: "Content strategy & information architecture", persona: "Senior technical writer / developer", format: "State the ultimate goal of technical documentation architecture in 1 sentence. Max 15 words.", styleGuide: "Writers Lab advanced rubric" },
+    "ai-e4": { pattern: "AI context & style automation", persona: "Entry-level technical writer", format: "10–30 word summary prompt", styleGuide: "Prompt clarity & audience alignment" },
+    "ai-e5": { pattern: "AI context & style automation", persona: "Entry-level technical writer", format: "1-sentence verification policy, max 20 words", styleGuide: "AI verification & safety" },
+    "ai-m3": { pattern: "AI context & style automation", persona: "Practitioner technical writer", format: "15–40 word rewrite prompt with audience, voice, and limit", styleGuide: "Prompt engineering for plain language" },
+    "ai-m4": { pattern: "AI context & style automation", persona: "Practitioner technical writer", format: "15–45 word release-notes prompt", styleGuide: "Structured prompt framing" },
+    "ai-m6": { pattern: "AI context & style automation", persona: "Practitioner technical writer", format: "2-step post-editing checklist, 15–35 words", styleGuide: "Human-in-the-loop quality control" },
+    "ai-h3": { pattern: "AI context & style automation", persona: "Senior technical writer / docs lead", format: "25–60 word org-wide AI governance clause", styleGuide: "Enterprise AI governance & compliance" },
+    "ai-h4": { pattern: "AI context & style automation", persona: "Senior technical writer / docs lead", format: "25–60 word grounded system prompt", styleGuide: "Zero-hallucination prompt design" },
+    "ai-h6": { pattern: "AI context & style automation", persona: "Technical writing manager / lead", format: "15–40 word velocity & quality metric", styleGuide: "Documentation operations & governance" }
 };
 
 /* ---------- state ---------- */
@@ -1357,6 +2674,7 @@ let hintUsed = progressMap(initialProgress.hintUsed);
 let skipped = progressMap(initialProgress.skipped);
 let advanceTimer = null;
 let saveStatusTimer = null;
+let hasUnsavedChanges = false;
 let activeId = PROBLEMS[0].id;
 let activePattern = "";
 let exp = initialProgress.exp ?? null;
@@ -1401,6 +2719,11 @@ const quizPatternByCategory = {
     "Word choice": "Refactoring & plain language",
     "Clarity": "Editorial quality & accessibility",
     "Structure and clarity": "Content strategy & information architecture",
+    "UI/UX writing": "UI microcopy",
+    "Release notes": "Release & change communication",
+    "API documentation": "API reference & support",
+    "Content strategy": "Content strategy & information architecture",
+    "AI & style automation": "AI context & style automation",
     "Quiz": "Writing foundations"
 };
 const patternFor = (p) => WRITING_GUIDANCE[p.id]?.pattern || quizPatternById[p.id] || quizPatternByCategory[p.cat] || "";
@@ -1445,6 +2768,7 @@ function saveProgress() {
         return;
     }
     savedProgress = snapshot;
+    hasUnsavedChanges = false;
     if (currentScreen === "blocks") showBlocks();
     setSaveStatus("Progress saved.", 2500);
 }
@@ -1478,6 +2802,9 @@ function renderList() {
     const submitted = problems.filter((p) => blockResults[p.id]).length;
     $("progress-text").textContent = `${submitted} / ${problems.length} submitted`;
     $("progress-bar").style.width = `${problems.length ? (submitted / problems.length) * 100 : 0}%`;
+    $("bar-wrap").setAttribute("aria-valuemin", "0");
+    $("bar-wrap").setAttribute("aria-valuemax", String(problems.length));
+    $("bar-wrap").setAttribute("aria-valuenow", String(submitted));
     updateScore();
 }
 
@@ -1525,7 +2852,7 @@ function renderChoices(items, onPick) {
 function setHomeGuideOpen(open) {
     $("home-guide").hidden = !open;
     $("guide-toggle").setAttribute("aria-expanded", String(open));
-    $("guide-toggle").textContent = open ? "Hide how Writers Lab works" : "Click to know how Writers Lab works";
+    $("guide-toggle").textContent = open ? "Hide how Writers Lab works" : "How Writers Lab works";
 }
 
 $("guide-toggle").addEventListener("click", () => setHomeGuideOpen($("home-guide").hidden));
@@ -1546,13 +2873,17 @@ function showLevel() {
     $("save-progress-onboard").hidden = true;
     $("guide-toggle").hidden = true;
     setHomeGuideOpen(false);
+    const recommendedLevel = exp === "pro" ? "Hard" : exp === "grow" ? "Medium" : "Easy";
     $("choice-title").textContent = "Choose your level";
     $("choice-sub").textContent = "Choose the level that works for you. Use Save progress to keep your work.";
     const back = $("step-back");
     back.hidden = false;
     back.textContent = "← Change experience";
     back.onclick = showExperience;
-    renderChoices(LEVELS, (c) => { level = c.id; showBlocks(); });
+    renderChoices(LEVELS.map((c) => c.id === recommendedLevel
+        ? { ...c, range: `${inLevel(c.id).length} problems · Recommended` }
+        : c
+    ), (c) => { level = c.id; showBlocks(); });
 }
 
 const BLOCK_DESCRIPTIONS = {
@@ -1564,6 +2895,7 @@ const BLOCK_DESCRIPTIONS = {
     "API reference & support": "Document technical behavior and help users resolve problems.",
     "Content strategy & information architecture": "Choose useful structures, sections, and documentation types.",
     "Editorial quality & accessibility": "Improve grammar, consistency, and accessible content.",
+    "AI context & style automation": "Write structured AI prompts, audit hallucinations, automate linting, and anonymize data.",
     "Writing foundations": "Practice core writing concepts with quick knowledge checks."
 };
 
@@ -1753,14 +3085,17 @@ function renderWork() {
 
     const results = el("div", "results");
     const savedResult = blockResults[p.id];
-    const quizLocked = p.type === "quiz" && (savedResult || skipped[p.id]);
+    const quizLocked = p.type === "quiz" && Boolean(savedResult);
     if (savedResult) {
         const summary = p.type === "write"
             ? `Previous submission: ${savedResult.label}. ${earnedPoints(p) ? `${earnedPoints(p)} points earned.` : "No points earned."}`
             : savedResult.passed
                 ? `Previous answer: correct. ${earnedPoints(p)} points earned.`
-                : "Previous answer: not correct. No points earned.";
+                : `Previous answer: not correct. Correct answer: ${p.options[p.answer]}.`;
         results.appendChild(el("div", `banner ${savedResult.passed ? "pass" : "fail"}`, summary));
+        if (p.type === "quiz" && p.explain) {
+            results.appendChild(el("p", "advance-note", p.explain));
+        }
     }
     const extras = el("div");
     let getInput;
@@ -1771,14 +3106,15 @@ function renderWork() {
         ta.placeholder = "Type your answer here…";
         ta.value = drafts[p.id] || "";
         const stats = el("div", "stats");
-        const upd = () => {
+        const upd = (markDirty = false) => {
             const t = ta.value;
             const s = sentences(t).length;
             stats.textContent = `${wc(t)} words · ${s} sentence${s === 1 ? "" : "s"} · avg ${s ? (wc(t) / s).toFixed(1) : 0} words/sentence`;
             drafts[p.id] = t;
+            if (markDirty) hasUnsavedChanges = true;
         };
-        ta.addEventListener("input", upd);
-        upd();
+        ta.addEventListener("input", () => upd(true));
+        upd(false);
         host.append(ta, stats);
         getInput = () => ta.value;
     } else {
@@ -1795,6 +3131,7 @@ function renderWork() {
             const r = el("input");
             r.type = "radio"; r.name = "choice"; r.value = i;
             r.disabled = quizLocked;
+            r.checked = savedResult?.selected === i;
             lab.append(r, el("span", "", o));
             fs.appendChild(lab);
         });
@@ -1803,19 +3140,20 @@ function renderWork() {
     }
 
     const actions = el("div", "actions");
-    const run = el("button", "btn primary", "Submit");
+    const run = el("button", "btn primary", quizLocked ? "Answer submitted" : "Submit");
     const hint = el("button", "btn", "Hint");
     const reset = el("button", "btn", "Reset");
     if (quizLocked) {
         run.disabled = true;
         hint.disabled = true;
+        reset.disabled = true;
     }
     const list0 = blockProblems();
     const pos = list0.findIndex((x) => x.id === p.id);
     const isLast = pos === list0.length - 1;
     const previous = el("button", "btn", "← Previous");
     previous.disabled = pos <= 0;
-    const skip = el("button", "btn", "Skip →");
+    const skip = el("button", "btn", savedResult ? "Next →" : "Skip →");
     const responseActions = el("div", "action-row");
     const navigationActions = el("div", "action-row");
     responseActions.append(run, reset, hint);
@@ -1829,7 +3167,7 @@ function renderWork() {
         const list = el("ul", "checks");
         if (p.type === "write") {
             const t = getInput();
-            if (!t.trim()) { results.appendChild(el("div", "banner fail", "Submit and answer to go to next question or skip the question")); return; }
+            if (!t.trim()) { results.appendChild(el("div", "banner fail", "Submit an answer to go to the next question or skip the question.")); return; }
             delete skipped[p.id];
             const outcomes = [
                 ...p.checks.map(([label, fn]) => [label, fn(t)]),
@@ -1838,6 +3176,7 @@ function renderWork() {
             const verdict = writingVerdict(outcomes);
             pass = verdict.id === "accepted";
             blockResults[p.id] = { passed: pass, label: `${verdict.label} · ${verdict.score.toFixed(0)}% semantic` };
+            hasUnsavedChanges = true;
             outcomes.forEach(([label, ok]) => {
                 const li = el("li", ok ? "ok" : "no");
                 li.append(el("span", "mark", ok ? "✓" : "✗"), el("span", "", label));
@@ -1852,15 +3191,20 @@ function renderWork() {
             results.appendChild(list);
         } else {
             const c = getInput();
-            if (c === null) { results.appendChild(el("div", "banner fail", "Submit and answer to go to next question or skip the question")); return; }
+            if (c === null) { results.appendChild(el("div", "banner fail", "Select an option to submit, or skip the question.")); return; }
             delete skipped[p.id];
             pass = c === p.answer;
-            blockResults[p.id] = { passed: pass, label: pass ? "Correct" : "Incorrect" };
+            blockResults[p.id] = { passed: pass, label: pass ? "Correct" : "Incorrect", selected: c };
+            hasUnsavedChanges = true;
             const earned = `${awardedPoints(p)} points${hintUsed[p.id] ? " with the hint" : ""}`;
             results.appendChild(el("div", "banner " + (pass ? "pass" : "fail"), pass
                 ? (solved[p.id] ? "Correct." : `Correct. You earned ${earned}.`)
-                : "Incorrect. No points earned."));
+                : `Incorrect. Correct answer: ${p.options[p.answer]}.`));
+            if (p.explain) {
+                results.appendChild(el("p", "advance-note", p.explain));
+            }
         }
+        skip.textContent = "Next →";
         renderList();
         if (pass) {
             run.classList.remove("primary");
@@ -1873,27 +3217,35 @@ function renderWork() {
             head.querySelector(".pts").textContent = pointsLabel(p);
             renderList();
         }
-        run.disabled = true;
-        reset.disabled = true;
-        hint.disabled = true;
         if (p.type === "quiz") {
+            run.disabled = true;
+            reset.disabled = true;
+            hint.disabled = true;
             run.textContent = "Answer submitted";
             host.querySelectorAll('input[name="choice"]').forEach((input) => { input.disabled = true; });
         }
-        results.appendChild(el("p", "advance-note", isLast ? "Opening block review…" : "Moving on automatically…"));
-        advanceTimer = window.setTimeout(() => {
-            advanceTimer = null;
-            if (isLast) { showBlockReview(); return; }
-            activeId = list0[pos + 1].id;
-            renderList();
-            renderWork();
-            $("work").scrollIntoView({ behavior: "smooth", block: "start" });
-        }, 2000);
+        if (pass) {
+            if (p.type === "write") {
+                run.disabled = true;
+                reset.disabled = true;
+                hint.disabled = true;
+            }
+            results.appendChild(el("p", "advance-note", isLast ? "Opening block review…" : "Moving on automatically…"));
+            advanceTimer = window.setTimeout(() => {
+                advanceTimer = null;
+                if (isLast) { showBlockReview(); return; }
+                activeId = list0[pos + 1].id;
+                renderList();
+                renderWork();
+                $("work").scrollIntoView({ behavior: "smooth", block: "start" });
+            }, 2000);
+        }
     });
 
     hint.addEventListener("click", () => {
         if (!solved[p.id] && !hintUsed[p.id]) {
             hintUsed[p.id] = true;
+            hasUnsavedChanges = true;
         }
         hint.textContent = "Hint";
         head.querySelector(".pts").textContent = pointsLabel(p);
@@ -1914,6 +3266,7 @@ function renderWork() {
     skip.addEventListener("click", () => {
         if (!blockResults[p.id]) {
             skipped[p.id] = true;
+            hasUnsavedChanges = true;
         }
         if (isLast) { showBlockReview(); return; }
         activeId = list0[pos + 1].id;
@@ -1928,13 +3281,19 @@ function renderWork() {
             return;
         }
         delete drafts[p.id];
-        delete solved[p.id];
         delete blockResults[p.id];
         delete skipped[p.id];
+        hasUnsavedChanges = true;
         renderList();
         renderWork();
     });
 }
+
+window.addEventListener("beforeunload", (event) => {
+    if (!hasUnsavedChanges) return;
+    event.preventDefault();
+    event.returnValue = "";
+});
 
 showExperience();
 updateScore();
