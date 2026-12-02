@@ -1,14 +1,40 @@
-/* Writers Lab problem data and answer checks. Loaded by writers-lab.html. */
+/* Writers Lab problem data, rubric helpers, and answer checks. Loaded by writers-lab-exercises.html. */
 /* ---------- helpers for rule-based checks ---------- */
 const words = (t) => (t.trim().match(/\S+/g) || []);
 const wc = (t) => words(t).length;
-const sentences = (t) => t.split(/(?<=[.!?])\s+/).filter((s) => s.trim());
+const sentences = (t) => t.split(/(?<=[.!?])\s+|\n+/).filter((s) => s.trim());
 const lines = (t) => t.split(/\n/).map((l) => l.trim()).filter(Boolean);
 const has = (re) => (t) => re.test(t);
 const hasNot = (re) => (t) => !re.test(t);
 const max = (n) => (t) => wc(t) <= n;
 const range = (a, b) => (t) => wc(t) >= a && wc(t) <= b;
 const avgSentence = (n) => (t) => { const s = sentences(t); return s.length > 0 && wc(t) / s.length <= n; };
+const checkCategory = (label) => {
+    if (/\bwords?\b|average sentence length/i.test(label)) return "scope";
+    if (/\b(numbered|bulleted|bullet|sections?|headings?|labels?|list|own line|ends with|groups changes|lead-in|each with|context line)\b/i.test(label)) return "structure";
+    if (/\b(passive|jargon|filler|avoids?|doesn.t|no “|no "|not “|not "|uses “|uses "|active voice|present tense|inclusive|allowlist|blocklist|blame|alarming language|cold phrases|plain words|starts with a verb|parallel|in order|reader|action verb|clear action|friendly|empathetic|typos?|spelling|punctuation)\b/i.test(label) || /\bfixes\b.*→/i.test(label)) return "style";
+    return "semantic";
+};
+const criticalCheck = (label) => /\b(mentions?|keeps?|includes?|states?|covers?|documents?|tells?|reassures?|asks about|names?)\b/i.test(label);
+function writingVerdict(outcomes) {
+    const checks = outcomes.map(([label, passed]) => ({ category: checkCategory(label), critical: criticalCheck(label), passed }));
+    const semantic = checks.filter((check) => check.category === "semantic");
+    const score = semantic.length ? semantic.filter((check) => check.passed).length / semantic.length * 100 : 100;
+    const failed = checks.filter((check) => !check.passed);
+    if (failed.some((check) => check.category === "semantic" && check.critical) || score <= 85) {
+        return { id: "ti", label: "Technical Inaccuracy (TI)", score, message: "Restore any missing key details and raise the semantic score above 85%." };
+    }
+    if (failed.some((check) => check.category === "style")) {
+        return { id: "sv", label: "Style Violation (SV)", score, message: "Revise the answer to pass the writing-style checks." };
+    }
+    if (failed.some((check) => check.category === "scope")) {
+        return { id: "sle", label: "Scope/Limit Exceeded (SLE)", score, message: "Keep the answer within the word limit and average no more than 25 words per sentence." };
+    }
+    if (failed.some((check) => check.category === "structure")) {
+        return { id: "se", label: "Structure Error (SE)", score, message: "Fix the required sections, formatting, or list structure." };
+    }
+    return { id: "accepted", label: "Accepted", score, message: "All style checks passed and the semantic score is above 85%." };
+}
 
 /* ---------- problems ---------- */
 const PROBLEMS = [
@@ -290,9 +316,10 @@ const PROBLEMS = [
 ];
 
 /* ---------- extra problems: grammar, style, structure, and open tasks ---------- */
-const Q = (id, title, cat, diff, prompt, options, answer, explain, hint) => ({
+const Q = (id, title, cat, diff, prompt, options, answer, explain, hint, exp) => ({
     id, title, cat, diff, type: "quiz", prompt, options, answer, explain,
-    hint: hint || "Read each option slowly and look for the rule being tested."
+    hint: hint || "Read each option slowly and look for the rule being tested.",
+    ...(exp ? { exp } : {})
 });
 const countHits = (t, groups) => groups.filter((g) => g.test(t)).length;
 const stepsOf = (t) => lines(t).filter((l) => /^\d+[.)]/.test(l));
@@ -757,3 +784,3323 @@ PROBLEMS.push(
     }
 );
 
+PROBLEMS.push(
+    {
+        id: "w-research-audit", title: "Prioritize reader findings", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "Turn the usability findings into a prioritized documentation action plan. Use the headings Finding, Change, and Verify. Write 80–160 words.",
+        source: "",
+        scenario: {
+            text: "A team tested a report-sharing guide with seven readers. Each reader was asked to share a report with a colleague and save a copy.",
+            notesLabel: "Usability findings",
+            notes: "5 of 7 searched for “share” and opened an article about workspace permissions.\n4 of 7 looked for Download under Share; exports are available from Reports > Export.\n3 of 7 expected an email after export; the product shows an in-app notification.\nThe draft says exports include comments; the release note says comments are excluded."
+        },
+        hint: "Use the participant counts to prioritize the navigation problem. Separate known product behavior from the unresolved comments detail.",
+        checks: [
+            ["80–160 words", range(80, 160)],
+            ["Has Finding, Change, and Verify headings", (t) => /\bfinding\b/i.test(t) && /\bchange\b/i.test(t) && /\bverify\b/i.test(t)],
+            ["Cites at least two participant counts", (t) => (t.match(/\b[3-5]\s+of\s+7\b/gi) || []).length >= 2],
+            ["Mentions Reports and Export", (t) => /reports/i.test(t) && /export/i.test(t)],
+            ["Mentions the in-app notification and email", (t) => /notification/i.test(t) && /email/i.test(t)],
+            ["Mentions the disputed comment behavior and asks for verification", (t) => /comment/i.test(t) && /confirm|verify|check/i.test(t)]
+        ],
+        model: "Finding\n5 of 7 readers searched for “share” and opened a permissions article. 4 of 7 looked for Download in the wrong place. 3 of 7 expected an email, but the product shows an in-app notification. These results point to a discoverability issue and mismatched expectations.\n\nChange\nPrioritize a task page titled “Share or download a report.” Direct readers to Reports > Export and state that a notification appears instead of an email.\n\nVerify\nThe draft and release note disagree about comments in exports. Confirm the current behavior with product engineering before publishing, then test the revised path with readers."
+    },
+    {
+        id: "w-source-conflict", title: "Resolve conflicting source notes", cat: "API documentation", diff: "Medium", type: "write",
+        prompt: "Draft a brief clarification request to the product team before writing the guide. Ask at least three specific questions and state what must be verified before publication. 50–120 words.",
+        source: "",
+        scenario: {
+            text: "You are documenting a new bulk-upload workflow. Several source notes disagree about its limits and behavior.",
+            notesLabel: "Conflicting product notes",
+            notes: "The product brief says CSV uploads support 5,000 rows; the release draft says 10,000.\nThe format note says UTF-8 only; a support report says UTF-16 imports succeeded.\nThe interface displays “Upload complete” even when some rows are rejected."
+        },
+        hint: "Ask about the row limit, supported encodings, and partial failures. Don’t choose between conflicting claims yourself.",
+        checks: [
+            ["50–120 words", range(50, 120)],
+            ["Asks at least three focused questions", (t) => (t.match(/\?/g) || []).length >= 3],
+            ["Asks about the current row limit", (t) => /5,?000/i.test(t) && /10,?000/i.test(t) && /limit/i.test(t)],
+            ["Asks about supported encodings", (t) => /utf-?8/i.test(t) && /utf-?16/i.test(t)],
+            ["Addresses partial failures and where to review them", (t) => /reject|partial|fail/i.test(t) && /review|where|see/i.test(t)],
+            ["States these details must be confirmed before publication", (t) => /confirm|verify/i.test(t) && /publish|guide/i.test(t)]
+        ],
+        model: "Could you confirm whether the row limit is 5,000 or 10,000, and whether it changes by plan?\nWhich encodings do we support: UTF-8 only, or UTF-16 as well?\nWhen some rows are rejected, does “Upload complete” mean a partial import, and where can users review rejected rows?\nPlease confirm the source of truth for all three details before I publish the guide."
+    }
+);
+
+/* ---------- 100-question curriculum expansion ---------- */
+PROBLEMS.push(
+    Q("c-001", "Active Voice & Direct Imperative", "Concise writing", "Easy", "Identify the sentence that correctly follows the Microsoft Writing Style Guide by using active voice and direct imperative phrasing.", ["The configuration file must be modified by the administrator before the service is restarted.", "Before restarting the service, the administrator should modify the configuration file.", "Modify the configuration file before you restart the service.", "Restarting the service requires that the configuration file is modified by you first."], 2, "Uses direct imperative (\"Modify\") and second-person context (\"you restart\") , avoiding passive constructions."),
+    {
+        id: "c-002", title: "Eliminating Passive Voice", cat: "Concise writing", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Max 15 words. Active voice imperative. No passive verbs (is/was/been).",
+        source: "The deployment script was executed by the cloud administrator, after which the database server\nwas restarted by the system.", hint: "Target constraints: Max 15 words. Active voice imperative. No passive verbs (is/was/been).",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["No passive constructions (is/was/were/been + verb-ed)", hasNot(/\b(is|was|were|been|be)\s+\w+ed\b/i)],
+            ["Mentions deployment script and database server", (t) => /deployment script/i.test(t) && /database server/i.test(t)],
+            ["Uses active imperative verbs (execute/run and restart)", (t) => /execute|run/i.test(t) && /restart/i.test(t)]
+        ],
+        model: "Execute the deployment script, and then restart the database server."
+    },
+    Q("c-003", "Nominalization Removal", "Concise writing", "Easy", "Which revision removes the nominalization (hidden verb) to make the instructions direct? Original: \"Make a selection of the backup option to perform a restoration of the database.\"", ["Make a selection for backup to restore the database.", "Select the backup option to restore the database.", "Performing a restoration of the database requires selecting backup.", "Database restoration is performed by making a backup selection."], 1, "\"Select\" replaces \"Make a selection\", and \"restore\" replaces \"perform a restoration\"."),
+    {
+        id: "c-004", title: "Second Person Alignment", cat: "Concise writing", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Rephrase in second person (\"you\"). Exactly 1 sentence. No em-dashes. Max 18 words.",
+        source: "Users must make sure that one's API credentials are never exposed in public repositories by a developer.", hint: "Target constraints: Rephrase in second person (\"you\"). Exactly 1 sentence. No em-dashes. Max 18 words.",
+        checks: [
+            ["18 words or fewer", max(18)],
+            ["No em-dashes or en-dashes", hasNot(/[—–]/)],
+            ["Uses second person (you or your)", has(/\byou\b|\byour\b/i)],
+            ["Mentions API credentials and public repositories", (t) => /api credentials?/i.test(t) && /public repositor/i.test(t)]
+        ],
+        model: "Never expose your API credentials in public repositories."
+    },
+    Q("c-005", "Inclusive Pronoun Usage", "Grammar and style", "Easy", "Select the sentence that avoids gendered or non-inclusive pronouns while adhering to Microsoft Style.", ["Each developer must push his code to his feature branch.", "Every developer must push s/he code to their feature branch.", "Developers must push their code to their feature branches.", "A developer must push his/her code to the feature branch."], 2, "Pluralizing the subject (\"Developers... their\") cleanly avoids singular gendered pronouns without awkward constructions."),
+    {
+        id: "c-006", title: "Idempotency Plain Language Gloss", cat: "Concise writing", diff: "Medium", type: "write",
+        prompt: "Rewrite this following the constraints: Max 25 words. Define the concept inline without jargon.",
+        source: "Ensure idempotency when sending POST requests to the payment endpoint.", hint: "Target constraints: Max 25 words. Define the concept inline without jargon.",
+        checks: [
+            ["25 words or fewer", max(25)],
+            ["Avoids jargon (idempotency, POST, endpoint)", hasNot(/idempoten|\bpost\b|endpoint/i)],
+            ["Explains same result when submitted multiple times", (t) => /same result|identical/i.test(t) && /multiple|twice|again|repeat|retry/i.test(t)]
+        ],
+        model: "Ensure your payment request produces the same result even if you submit it multiple times."
+    },
+    Q("c-007", "Replacing Informal Tech Slang", "Concise writing", "Medium", "Which statement best replaces the technical jargon term \"spin up\" for formal enterprise documentation?", ["Spin up a new virtual machine in the cloud console.", "Provision a new virtual machine in the cloud console.", "Boot up and spin a new virtual machine in the cloud console.", "Instantiate and spin out a virtual machine."], 1, "\"Provision\" is standard enterprise terminology, whereas \"spin up\" is informal slang."),
+    {
+        id: "c-008", title: "Acronym Expansion & Simplification", cat: "Concise writing", diff: "Medium", type: "write",
+        prompt: "Rewrite this following the constraints: Max 2 sentences. Eliminate unexplained acronyms.",
+        source: "The TTL on the DNS record expired, causing a temporary 404 error until the CDN propagation\nfinished.", hint: "Target constraints: Max 2 sentences. Eliminate unexplained acronyms.",
+        checks: [
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["Avoids unexplained acronyms (TTL, DNS, CDN)", hasNot(/\b(TTL|DNS|CDN)\b/)],
+            ["Mentions temporary settings/error and normal recovery", (t) => /domain|settings?|error/i.test(t) && /normal|work|update/i.test(t)]
+        ],
+        model: "The temporary domain settings expired, causing a brief error. The site will work normally once network servers update."
+    },
+    Q("c-009", "UI Interaction Verbs", "UI/UX writing", "Easy", "When documenting a software interface, which phrase correctly describes an action according to Microsoft guidelines?", ["Click on the Submit button.", "Hit the Submit button.", "Select **Submit**.", "Press onto **Submit**."], 2, "Microsoft Style specifies \"Select\" for UI elements and bolding the UI label without appending \"button\"."),
+    {
+        id: "c-010", title: "Ambiguous Term Elimination", cat: "Concise writing", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Replace \"etc.\" / \"and so on\". Max 20 words.",
+        source: "The pipeline supports various languages such as Python, Java, Go, etc.", hint: "Target constraints: Replace \"etc.\" / \"and so on\". Max 20 words.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Removes “etc.” and “and so on”", hasNot(/\betc\.?|and so on/i)],
+            ["Mentions Python, Java, and Go", (t) => /python/i.test(t) && /java/i.test(t) && /\bgo\b/i.test(t)]
+        ],
+        model: "The pipeline supports languages including Python, Java, and Go."
+    },
+    Q("c-011", "List Parallelism & Mechanics", "Grammar and style", "Easy", "Identify the bulleted list that adheres to Microsoft Style formatting for parallel construction and punctuation.", ["• To create a repository. • Adding collaborators. • You can configure webhooks.", "• Create a repository. • Add collaborators. • Configure webhooks.", "• Create a repository, • Adding collaborators; • Configuring webhooks.", "• Creating a repository • Add collaborators • To configure webhooks"], 1, "Maintains parallel imperative verbs (\"Create\", \"Add\", \"Configure\") with consistent punctuation."),
+    {
+        id: "c-012", title: "Dash Replacement", cat: "Punctuation", diff: "Medium", type: "write",
+        prompt: "Rewrite this following the constraints: Remove all em-dashes (—) / en-dashes (–). Max 2 sentences.",
+        source: "The server configuration file—located in the `/etc/config` directory—contains sensitive API keys—\nhandle it with care.", hint: "Target constraints: Remove all em-dashes (—) / en-dashes (–). Max 2 sentences.",
+        checks: [
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["No em-dashes (—) or en-dashes (–)", hasNot(/[—–]/)],
+            ["Mentions configuration file, API keys, and handling with care", (t) => /config/i.test(t) && /api keys?/i.test(t) && /care/i.test(t)]
+        ],
+        model: "The server configuration file, located in the `/etc/config` directory, contains sensitive API keys. Handle this file with care."
+    },
+    Q("c-013", "Key Combination Formatting", "Grammar and style", "Easy", "How should keyboard shortcuts be formatted according to standard tech writing guidelines?", ["Press Control + Alt + Delete.", "Select CTRL-ALT-DEL.", "Press Ctrl+Alt+Delete.", "Press `CTRL` plus `ALT` plus `DELETE`."], 2, "Key names use Title Case without spaces around the plus sign (\"Ctrl+Alt+Delete\")."),
+    {
+        id: "c-014", title: "Inline Code Backticks", cat: "Grammar and style", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Format code inline. Exactly 1 sentence.",
+        source: "Run the npm install package command to install dependencies.", hint: "Target constraints: Format code inline. Exactly 1 sentence.",
+        checks: [
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Formats command in inline backticks (`npm install`)", has(/`[^`]+`/)],
+            ["Mentions npm install and dependencies", (t) => /npm install/i.test(t) && /dependencies/i.test(t)]
+        ],
+        model: "Run the `npm install` command to install dependencies."
+    },
+    Q("c-015", "Sentence-Opening Numerals", "Grammar and style", "Easy", "Which sentence correctly formats a number at the start of a sentence according to standard style guides?", ["12 servers were deployed to the secondary region.", "Twelve servers were deployed to the secondary region.", "12 of the servers were deployed to the secondary region.", "Deployment included 12 servers in region twelve."], 1, "Spell out numbers that begin a sentence, or rephrase to prevent starting with a numeral."),
+    {
+        id: "c-016", title: "Introductory Filler Stripping", cat: "Concise writing", diff: "Hard", type: "write",
+        prompt: "Rewrite this following the constraints: Lead with action in Sentence 1. Max 20 words. Strip meta filler.",
+        source: "Please note that it is strongly recommended that you backup your database before executing the\nmigration script to prevent data loss.", hint: "Target constraints: Lead with action in Sentence 1. Max 20 words. Strip meta filler.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["No filler (“please note”, “strongly recommended”)", hasNot(/please note|strongly recommended/i)],
+            ["Mentions backing up the database and migration script", (t) => /back ?up/i.test(t) && /database/i.test(t) && /migration/i.test(t)]
+        ],
+        model: "Back up your database before running the migration script to prevent data loss."
+    },
+    Q("c-017", "Wordiness Reduction", "Concise writing", "Medium", "Choose the option that eliminates wordiness while preserving exact technical meaning. Original: \"In spite of the fact that the server was rebooted, the application was unable to establish a connection.\"", ["Although the server rebooted, the application could not connect.", "Due to the server rebooting, the application failed connection attempts.", "The server was rebooted but nevertheless the application did not connect.", "Despite server reboot, no connection was established by the application."], 0, "\"Although\" replaces \"In spite of the fact that\", and \"could not connect\" replaces \"was unable to establish a connection\"."),
+    {
+        id: "c-018", title: "Redundant Phrase Compression", cat: "Concise writing", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Max 15 words. Single direct statement.",
+        source: "At this point in time, the system is undergoing maintenance activities.", hint: "Target constraints: Max 15 words. Single direct statement.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["No filler (“at this point in time”, “activities”)", hasNot(/at this point in time|activities/i)],
+            ["Mentions the system and maintenance", (t) => /system/i.test(t) && /maintenance/i.test(t)]
+        ],
+        model: "The system is currently undergoing maintenance."
+    },
+    Q("c-019", "Coverage-First Help Openings", "Concise writing", "Hard", "Which opening sentence adheres best to the \"Coverage-First / Direct Opening\" rule for user help topics?", ["In this document, we will discuss the steps required to configure SSO authentication.", "This guide provides an overview of Single Sign-On (SSO) and how to configure it.", "Configure Single Sign-On (SSO) authentication by setting up your Identity Provider (IdP) metadata.", "Single Sign-On is a popular protocol used across modern web applications today."], 2, "Jumps straight into the outcome without meta announcements (\"In this document...\", \"This guide...\")."),
+    {
+        id: "c-020", title: "Meta-Announcement Removal", cat: "Concise writing", diff: "Medium", type: "write",
+        prompt: "Rewrite this following the constraints: Max 12 words. Remove directional self-references.",
+        source: "The following table below lists all the supported CLI flags.", hint: "Target constraints: Max 12 words. Remove directional self-references.",
+        checks: [
+            ["12 words or fewer", max(12)],
+            ["No directional filler (“following”, “below”)", hasNot(/\bfollowing\b|\bbelow\b/i)],
+            ["Mentions table and CLI flags", (t) => /table/i.test(t) && /cli flags?/i.test(t)]
+        ],
+        model: "The table lists all supported CLI flags."
+    },
+    Q("c-021", "Feature Name Capitalization", "Grammar and style", "Medium", "Select the sentence that uses correct capitalization for platform names and generic terms.", ["Open the Cloud Console and navigate to the security settings tab.", "Open the cloud console and navigate to the Security Settings Tab.", "Open Cloud Console and navigate to **Security Settings**.", "Open cloud console and select security settings."], 2, "Proper product names use Title Case (\"Cloud Console\"); specific UI titles are bolded; generic descriptors remain lowercase."),
+    {
+        id: "c-022", title: "Latin Abbreviation Replacement", cat: "Concise writing", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Replace Latin abbreviations. Max 18 words.",
+        source: "Use a lightweight container, i.e., Docker or Alpine Linux, to run the test suite.", hint: "Target constraints: Replace Latin abbreviations. Max 18 words.",
+        checks: [
+            ["18 words or fewer", max(18)],
+            ["No Latin abbreviations (i.e., e.g.)", hasNot(/\bi\.e\.|\be\.g\./i)],
+            ["Mentions Docker, Alpine Linux, and test suite", (t) => /docker/i.test(t) && /alpine/i.test(t) && /test suite/i.test(t)]
+        ],
+        model: "Use a lightweight container, such as Docker or Alpine Linux, to run the test suite."
+    },
+    Q("c-023", "Explicit Link Text Standards", "Grammar and style", "Easy", "Which statement correctly applies cross-reference formatting according to standard style guides?", ["For more information, see Section 4.2 above.", "Refer to the link here to read about authentication.", "For details about authentication setup, see [Configure Authentication](https://example.com/auth).", "Click [here] to view the configuration guide."], 2, "Uses meaningful context link text (\"Configure Authentication\") rather than non-descriptive tokens (\"here\", \"above\")."),
+    {
+        id: "c-024", title: "Imperative Sentence Trimming", cat: "Concise writing", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Active imperative. Max 10 words.",
+        source: "The log files should be checked daily by the administrator.", hint: "Target constraints: Active imperative. Max 10 words.",
+        checks: [
+            ["10 words or fewer", max(10)],
+            ["No passive voice (“should be”)", hasNot(/should be/i)],
+            ["Mentions checking log files daily", (t) => /check/i.test(t) && /log files?/i.test(t) && /daily/i.test(t)]
+        ],
+        model: "Check the log files daily."
+    },
+    Q("c-025", "Condescending Word Elimination", "Concise writing", "Medium", "What is the primary reason to avoid using words like \"easy\", \"simple\", or \"obviously\" in technical documentation?", ["They increase word count unnecessarily.", "They make assumptions about user skill level and alienate users when steps fail.", "They violate automated XML schema rules.", "Microsoft Style Guide requires substituting \"effortless\"."], 1, "Subjective judgment words alienate users during troubleshooting and offer zero functional utility."),
+    Q("c-026", "REST Status Code Mapping", "API documentation", "Medium", "You are documenting an HTTP `POST /v1/users` endpoint. Which status code description is most accurate for a successful resource creation payload?", ["`200 OK`: The user was queried successfully.", "`201 Created`: The user resource was created successfully and returned in the response body.", "`204 No Content`: The user was created, but no response body is allowed.", "`202 Accepted`: The user profile will be created within 24 hours."], 1, "`201 Created` is the standard HTTP response code for successful RESTful resource creation returning body data."),
+    {
+        id: "c-027", title: "Markdown Parameter Table Construction", cat: "API documentation", diff: "Medium", type: "write",
+        prompt: "Rewrite as a Markdown table row with columns Field, Type, Required, and Description (max 30 words).",
+        source: "The field `user_id` is a 64-bit integer string. It is mandatory and uniquely identifies the account.", hint: "Target constraints: Format as Markdown table row. Columns: Field, Type, Required, Description. Max 30 words.",
+        checks: [
+            ["30 words or fewer", max(30)],
+            ["Uses Markdown table row syntax (| ... |)", has(/^\|.+\|$/m)],
+            ["Includes user_id, String, Required, and identifier description", (t) => /user_id/i.test(t) && /string/i.test(t) && /required/i.test(t) && /identifier|account/i.test(t)]
+        ],
+        model: "| user_id | String | Required | Unique 64-bit integer identifier for the account. |"
+    },
+    Q("c-028", "Documenting Nullable Schema Fields", "API documentation", "Medium", "When documenting a JSON request payload, how should null or omitted values be documented?", ["Omit the parameter entirely from the parameter table.", "Mark the field type as `Nullable` or explicit `Optional` with default fallback behavior.", "Add a footnote stating all fields can be blank.", "Write \"N/A\" inside the example JSON block."], 1, "Developer guides must state nullability and default fallback behaviors explicitly."),
+    {
+        id: "c-029", title: "400 Bad Request Status Description", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Write a concise HTTP 400 response code explanation for developer documentation.",
+        source: "", hint: "Target constraints: Max 20 words. 1-sentence description for 400 Bad Request.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Describes invalid JSON or missing required fields", (t) => /invalid|malformed/i.test(t) && /json|fields?|request/i.test(t)]
+        ],
+        model: "Returned when the request body contains invalid JSON or missing required fields."
+    },
+    Q("c-030", "HTTP Verb Selection", "API documentation", "Easy", "Which HTTP verb should be documented for an endpoint that applies partial modifications to a resource?", ["`PUT`", "`POST`", "`PATCH`", "`UPDATE`"], 2, "`PATCH` is defined for partial modifications; `PUT` replaces the resource completely."),
+    {
+        id: "c-031", title: "SDK Quickstart Step Sequence", cat: "API documentation", diff: "Medium", type: "write",
+        prompt: "Create a sequential initialization list for a software library SDK.",
+        source: "", hint: "Target constraints: 3-step numbered Markdown list. Imperative active verbs only.",
+        checks: [
+            ["3 numbered steps", (t) => stepsOf(t).length === 3],
+            ["Every step starts with a verb", verbFirst],
+            ["Uses inline code backticks (`...`)", has(/`[^`]+`/)],
+            ["Covers install, API credentials/env, and initialize", (t) => /install/i.test(t) && /api|credential|env/i.test(t) && /initialize/i.test(t)]
+        ],
+        model: "1. Install the SDK package using `npm install @sdk/core`.\n2. Export your API credentials into your environment variables.\n3. Call `client.initialize()` in your application entry file."
+    },
+    Q("c-032", "Inline Code Comment Best Practices", "API documentation", "Medium", "Where should inline code comments be placed in developer documentation code snippets?", ["At the end of every single line to explain syntax.", "Above the relevant block of code, explaining **why** the logic is implemented rather than restating syntax.", "Inside a footnote beneath the code fence.", "Code snippets should never contain comments."], 1, "Code comments belong directly above the code block and focus on context/intent rather than syntax repetition."),
+    {
+        id: "c-033", title: "Code Snippet Lead-In Cleaning", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Max 15 words. Direct imperative lead-in.",
+        source: "This code snippet shows how a user can initialize the authentication client.", hint: "Target constraints: Max 15 words. Direct imperative lead-in.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["No meta announcement (“this code snippet shows”)", hasNot(/code snippet shows|this example/i)],
+            ["Mentions initializing the client and API key", (t) => /initializ/i.test(t) && /client/i.test(t) && /api key/i.test(t)]
+        ],
+        model: "Initialize the authentication client using your API key."
+    },
+    Q("c-034", "Handling Hardcoded Credentials in Examples", "API documentation", "Easy", "What is the best practice for handling hardcoded credentials in published SDK code examples?", ["Use real sandbox keys so developers can copy-paste and test immediately.", "Use uppercase placeholders like `YOUR_API_KEY` or environment variables (`process.env.API_KEY`).", "Leave the field string completely empty `\"\"`.", "Use `12345678` as a generic numeric string."], 1, "Explicit uppercase placeholders prevent credential leaks while signaling required developer inputs."),
+    {
+        id: "c-035", title: "Environment Variable Instructions", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Document how to store API secrets securely in local environment files.",
+        source: "", hint: "Target constraints: Max 2 sentences. Max 25 words.",
+        checks: [
+            ["25 words or fewer", max(25)],
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["Mentions API_SECRET, .env, and not committing credentials", (t) => /API_SECRET/.test(t) && /\.env/.test(t) && /never commit|version control/i.test(t)]
+        ],
+        model: "Set the `API_SECRET` variable in your `.env` file. Never commit credentials to version control."
+    },
+    Q("c-036", "API Error Reference Schema", "API documentation", "Medium", "Which table structure is most effective for an API Error Reference page?", ["Error Code | HTTP Status | Root Cause | Resolution Step", "Number | Message | Notes", "Error | Solution", "HTTP Status | Description"], 0, "Developers require explicit error identifiers, HTTP status mappings, causes, and actionable fix steps."),
+    {
+        id: "c-037", title: "Rate Limit Troubleshooting Step", cat: "API documentation", diff: "Medium", type: "write",
+        prompt: "Write a troubleshooting step for error code `RATE_LIMIT_EXCEEDED`.",
+        source: "", hint: "Target constraints: Max 20 words. Include technical remediation.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Mentions reducing frequency or exponential backoff", has(/frequency|exponential backoff|throttl|back off/i)],
+            ["Mentions retrying the request", has(/retr(y|ying)/i)]
+        ],
+        model: "Reduce your request frequency or implement exponential backoff before retrying the request."
+    },
+    Q("c-038", "401 vs 403 HTTP Error Distinction", "API documentation", "Medium", "How should authorization failures (`403 Forbidden`) be distinguished from authentication failures (`401 Unauthorized`) in developer guides?", ["`401` means credentials are missing or invalid; `403` means credentials are valid, but permissions are insufficient.", "`401` is for database errors; `403` is for network drops.", "They are identical and can be combined into one row.", "`401` applies to SDKs; `403` applies to REST calls."], 0, "401 handles identity verification failure; 403 handles access permission restriction."),
+    {
+        id: "c-039", title: "End-User Friendly Error Translation", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Max 12 words. Actionable user message without system code exposure.",
+        source: "FATAL ERROR: Null Pointer Exception in Auth Subsystem 0x8004.", hint: "Target constraints: Max 12 words. Actionable user message without system code exposure.",
+        checks: [
+            ["12 words or fewer", max(12)],
+            ["No hex codes or internal stack traces", hasNot(/0x[0-9a-f]+|stack|exception|err_/i)],
+            ["Mentions authentication/sign-in and a next action", (t) => /auth|sign[- ]?in/i.test(t) && /refresh|contact|support|try again/i.test(t)]
+        ],
+        model: "Authentication failed. Refresh the page or contact support if issue persists."
+    },
+    Q("c-040", "Automating Error Doc Sync", "API documentation", "Hard", "Which strategy best prevents stale error-code documentation across fast-moving engineering releases?", ["Manually update Markdown pages after every deployment.", "Autogenerate error reference pages from source code definitions via Docs-as-Code CI/CD pipelines.", "Stop introducing new error codes in code.", "Track error definitions in Jira tickets."], 1, "Single-source auto-generation integrated into CI/CD guarantees synchronization between code and docs."),
+    {
+        id: "c-041", title: "Property Description Writing", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Write a JSON Schema description for property `email _address`.",
+        source: "", hint: "Target constraints: Max 15 words. Document schema parameter.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["Mentions primary contact email and notifications or login", (t) => /email/i.test(t) && /notification|login|sign[- ]?in/i.test(t)]
+        ],
+        model: "Primary contact email address used for system notifications and login."
+    },
+    Q("c-042", "OpenAPI 3.0 Reusable Schemas", "API documentation", "Medium", "In an OpenAPI 3.0 specification, where should reusable schema data models be declared?", ["Under `paths.schemas`", "Under `components.schemas`", "Under `info.definitions`", "Inside the root `$ref` key"], 1, "OpenAPI 3.0 defines `components.schemas` for reusable data objects (Swagger 2.0 used `definitions`)."),
+    {
+        id: "c-043", title: "OpenAPI JSON Pointer References", cat: "API documentation", diff: "Medium", type: "write",
+        prompt: "Write the YAML pointer statement.",
+        source: "", hint: "Target constraints: Write single-line YAML `$ref` targeting a `User` model inside components.",
+        checks: [
+            ["Single-line YAML $ref syntax", has(/^`?\$ref:\s*['"]#\/components\/schemas\/User['"]`?$/)],
+            ["Targets #/components/schemas/User", has(/#\/components\/schemas\/User/)]
+        ],
+        model: "`$ref: '#/components/schemas/User'`"
+    },
+    Q("c-044", "Purpose of `operationId`", "API documentation", "Hard", "What is the functional purpose of the `operationId` field in an OpenAPI endpoint specification?", ["Displays the main document header in HTML portals.", "Provides a unique identifier used by SDK client generators to name SDK class methods.", "Names the internal database table.", "Assigns security permissions to the API endpoint."], 1, "Automated SDK client generators use `operationId` to name function signatures (e.g., `getUserById()`)."),
+    {
+        id: "c-045", title: "Pagination Query Parameter Docs", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Document the `limit` query string parameter.",
+        source: "", hint: "Target constraints: Max 18 words. Specify limit and ceiling.",
+        checks: [
+            ["18 words or fewer", max(18)],
+            ["Mentions records per page and maximum 100", (t) => /per page|page/i.test(t) && /100/.test(t)]
+        ],
+        model: "Number of records to return per page. Maximum value is 100."
+    },
+    Q("c-046", "Webhook Payload Verification Docs", "API documentation", "Hard", "You need to document webhook payload signatures for security verification. Which detail is critical?", ["The HTTP status code of the webhook listener.", "The cryptographic hashing algorithm used (e.g., HMAC-SHA256) and the signature header name.", "The CSS formatting of the portal.", "The server query response time."], 1, "Signature validation requires specifying the hashing algorithm, key context, and custom HTTP header name."),
+    {
+        id: "c-047", title: "API Deprecation Notice", cat: "API documentation", diff: "Medium", type: "write",
+        prompt: "Draft a deprecation warning callout for endpoint `/v1/orders`.",
+        source: "", hint: "Target constraints: Max 2 sentences. Specify sunset date and migration path.",
+        checks: [
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["Mentions v1/orders, December 31, and v2/orders", (t) => /v1\/orders/.test(t) && /december 31/i.test(t) && /v2\/orders/.test(t)],
+            ["States deprecation/retirement and migration", (t) => /deprecat|retire|sunset/i.test(t) && /migrat|switch|use/i.test(t)]
+        ],
+        model: "Endpoint `v1/orders` is deprecated and will be retired on December 31. Migrate to `v2/orders`."
+    },
+    Q("c-048", "Documenting Idempotent REST Behavior", "API documentation", "Hard", "How should idempotent operations be documented for API consumers?", ["Explain that retrying calls creates duplicate payload records.", "State that safe re-execution produces identical system state without unintended side effects.", "Note that idempotent calls bypass token security.", "Classify the endpoint as read-only."], 1, "Idempotency guarantees safe retry operations without generating duplicate actions."),
+    {
+        id: "c-049", title: "Bearer Authorization Header Formatting", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Document authorization header passing syntax.",
+        source: "", hint: "Target constraints: Max 1 sentence. Code fence format for token syntax.",
+        checks: [
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Uses inline code formatting (`Authorization: Bearer <TOKEN>`)", has(/`[^`]*Authorization:\s*Bearer\s+<[^>]+>[^`]*`/i)],
+            ["Mentions request header and Bearer token", (t) => /header/i.test(t) && /bearer/i.test(t)]
+        ],
+        model: "Include your API token in the request header using `Authorization: Bearer <TOKEN>`."
+    },
+    Q("c-050", "Value of OpenAPI Response Examples", "API documentation", "Medium", "What is the primary benefit of embedding explicit response payload examples in OpenAPI specifications?", ["Enables automated mock servers and interactive UI portals to display real sample data structures.", "Expands document file size for web indexing.", "Replaces parameter descriptions entirely.", "Bypasses input validation rules."], 0, "Response samples power interactive tools (e.g., Redoc, Swagger UI) and automated testing mock servers."),
+    Q("c-051", "DITA Topic Type Selection", "Content strategy", "Medium", "A technical writer is creating a document that outlines step-by-step instructions to configure a firewall rule. Which DITA topic type must be used?", ["Concept (<concept>)", "Reference (<reference>)", "Task (<task>)", "Glossary (<glossentry>)"], 2, "Procedural step-by-step documentation belongs exclusively inside a <task> topic model."),
+    {
+        id: "c-052", title: "Content Topic Categorization Analysis", cat: "Content strategy", diff: "Medium", type: "write",
+        prompt: "Content: \"A JWT consists of three parts: Header, Payload, and Signature. It provides stateless authentication across distributed services.\"",
+        source: "", hint: "Target constraints: Classify content into Concept, Task, or Reference. 1 sentence reason.",
+        checks: [
+            ["1–2 sentences", (t) => sentences(t).length >= 1 && sentences(t).length <= 2],
+            ["Classifies as Concept (not Task or Reference)", (t) => /^concept\b/i.test(t.trim())],
+            ["Explains it provides background/conceptual information", has(/background|architectural|explanation|how something works/i)]
+        ],
+        model: "Concept. It provides background architectural explanations rather than actionable steps or data lookup tables."
+    },
+    Q("c-053", "Forbidden Elements in DITA Reference Topics", "Content strategy", "Hard", "Which content element is forbidden inside a pure DITA <reference> topic model?", ["Syntax breakdown tables", "Procedural task steps (<steps>)", "Property definition tables (<properties>)", "API payload samples"], 1, "DITA segregates reference facts from procedural instructions (<steps> belong only in <task>)."),
+    {
+        id: "c-054", title: "DITA Task Title Alignment", cat: "Content strategy", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Max 6 words. Imperative task title format.",
+        source: "Understanding How to Install the SSL Certificate", hint: "Target constraints: Max 6 words. Imperative task title format.",
+        checks: [
+            ["6 words or fewer", max(6)],
+            ["No gerunds (-ing words)", hasNot(/\b\w+ing\b/i)],
+            ["Mentions installing the SSL certificate", (t) => /install/i.test(t) && /ssl/i.test(t) && /certificate/i.test(t)]
+        ],
+        model: "Install the SSL Certificate"
+    },
+    Q("c-055", "DITA Map Structuring", "Content strategy", "Medium", "In DITA map architecture, what tag is used to create hierarchical relationships between topics without duplicating content?", ["<topicref>", "<section>", "<xref>", "<conref>"], 0, "<topicref> links standalone XML files to construct TOC trees inside DITA maps."),
+    Q("c-056", "Heading Level Accessibility Violation", "Content strategy", "Easy", "Identify the heading structure that violates logical Markdown accessibility hierarchy rules.", ["`# Title` -> `## Section 1` -> `### Sub-section 1.1`", "`# Title` -> `### Section 1` -> `## Sub-section 1.1`", "`# Title` -> `## Section 1` -> `## Section 2`", "`## Section 1` -> `### Sub-section 1.1` -> `### Sub-section 1.2`"], 1, "Skips H2 (`##`) and jumps directly from H1 (`#`) to H3 (`###`) , breaking assistive navigation trees."),
+    {
+        id: "c-057", title: "Task Heading Optimization", cat: "Content strategy", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Max 6 words. Convert nominalization to active heading.",
+        source: "System Backup Execution Procedures", hint: "Target constraints: Max 6 words. Convert nominalization to active heading.",
+        checks: [
+            ["6 words or fewer", max(6)],
+            ["No nominalizations (execution, procedures)", hasNot(/execution|procedures?/i)],
+            ["Starts with active verb (Back up) and mentions system", (t) => /^back\s+up\b/i.test(t.trim()) && /system/i.test(t)]
+        ],
+        model: "Back Up Your System"
+    },
+    Q("c-058", "Paragraph Chunking Rules", "Content strategy", "Easy", "What is the rule of thumb for paragraph length in modern online technical documentation?", ["8–10 sentences to cover all details.", "2–4 sentences focusing on a single actionable thought or concept.", "1 single sentence per paragraph universally.", "Documents must be written entirely in bullet lists."], 1, "Concise paragraphs (2–4 sentences) optimize online visual scanning and readability."),
+    {
+        id: "c-059", title: "Markdown Header Hierarchy Drafting", cat: "Content strategy", diff: "Easy", type: "write",
+        prompt: "Create H2 and H3 Markdown headers for an authentication setup page.",
+        source: "", hint: "Target constraints: Max 10 words total. Create valid H2 and H3 sequential headers.",
+        checks: [
+            ["10 words or fewer", max(10)],
+            ["Uses valid H2 (##) followed by H3 (###) headings", (t) => /^##\s+\S/m.test(t) && /^###\s+\S/m.test(t)],
+            ["Mentions authentication and API credentials", (t) => /auth/i.test(t) && /api|credentials?/i.test(t)]
+        ],
+        model: "## Set Up Authentication\n### Obtain Your API Credentials"
+    },
+    Q("c-060", "Risks of Bold Text as Headers", "Content strategy", "Medium", "What accessibility issue arises when authors use bold text (`**`) instead of formal heading tags (`##`) for section breaks?", ["The text renders in red font.", "Screen readers cannot parse the text to generate document navigation outlines.", "Document compilation into PDF fails.", "Markdown parsers throw fatal errors."], 1, "Screen readers cannot parse bold text as headings; they require semantic heading tags (like <h2> or ##) to build navigable document outlines."),
+    Q("c-061", "Docs-as-Code Modular Reuse", "Content strategy", "Medium", "Which mechanism enables content snippet reuse in Docs-as-Code setups using Markdown/MDX?", ["DITA conref", "Partial templates / Snippet inclusions (e.g., `{% include snippet.md %}`)", "Copy-pasting text across files manually", "CSS global variables"], 1, "Static site engines (Jekyll, Hugo, Docusaurus) use include tags to pull modular Markdown snippets."),
+    {
+        id: "c-062", title: "Identifying Modular Candidates", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "Text: \"Warning: Data loss occurs if you turn off power during firmware update. To update firmware, select Install.\"",
+        source: "", hint: "Target constraints: Identify reusable candidate. Explain extraction in 1 sentence.",
+        checks: [
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Identifies the warning statement as the reusable snippet", (t) => /warning/i.test(t) && /reuse|reusable|shared|snippet/i.test(t)]
+        ],
+        model: "Extract the warning statement into a shared snippet file for reuse across all hardware installation topics."
+    },
+    Q("c-063", "Variableizing Product Names", "Content strategy", "Medium", "What is the principal hazard of hardcoding product names directly inside technical documentation topics?", ["Search engine optimization penalties occur.", "Rebranding requires manual edits across hundreds of files instead of updating a central variable value.", "XML schema validation fails.", "Code blocks fail to execute."], 1, "Product names should be mapped to global variables to allow effortless brand renames across docs."),
+    {
+        id: "c-064", title: "Reusable Warning Snippet Drafting", cat: "Content strategy", diff: "Medium", type: "write",
+        prompt: "Draft a reusable warning component for database removal operations.",
+        source: "", hint: "Target constraints: Max 15 words. Craft a generic database deletion warning.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["Starts with Warning label", has(/warning/i)],
+            ["States database deletion is permanent/irreversible", (t) => /database/i.test(t) && /permanent|irreversible|cannot be undone/i.test(t)]
+        ],
+        model: "Warning: Deleting a database permanently removes all stored data. This action is irreversible."
+    },
+    Q("c-065", "Topic-Based Authoring Principles", "Content strategy", "Easy", "What is \"topic-based authoring\"?", ["Writing documentation as one continuous master book chapter.", "Structuring documentation into standalone, self-contained units that address a single specific goal.", "Writing articles based exclusively on trending blog topics.", "Publishing content on external social platforms."], 1, "Topic-based authoring builds modular, context-independent files that can be recombined across outputs."),
+    Q("c-066", "Table Selection Criteria", "Content strategy", "Medium", "According to information design standards, when must a table be selected over a bulleted list?", ["When comparing 3 or more entities across 2 or more distinct attributes.", "When documenting a step-by-step procedure.", "When writing a 2-item simple list.", "Whenever presenting continuous narrative prose."], 0, "Multi-variable comparisons Demand matrix representation for rapid visual scanning."),
+    {
+        id: "c-067", title: "System Requirement Data Matrix", cat: "Content strategy", diff: "Medium", type: "write",
+        prompt: "Rewrite this following the constraints: Convert text into Markdown table. Columns: OS, RAM, Disk.",
+        source: "Linux requires 2GB RAM and 20GB disk. Windows requires 4GB RAM and 64GB disk. macOS\nrequires 8GB RAM and 50GB disk.", hint: "Target constraints: Convert text into Markdown table. Columns: OS, RAM, Disk.",
+        checks: [
+            ["Uses Markdown table syntax with OS, RAM, Disk columns", (t) => /^\|.*OS.*\|.*RAM.*\|.*Disk/im.test(t) && /^\|\s*:?---/m.test(t)],
+            ["Includes Linux, Windows, and macOS rows", (t) => /linux/i.test(t) && /windows/i.test(t) && /macos/i.test(t)]
+        ],
+        model: "| OS | RAM | Disk Space |\n| :--- | :--- | :--- |\n| Linux | 2 GB | 20 GB |\n| Windows | 4 GB | 64 GB |\n| macOS | 8 GB | 50 GB |"
+    },
+    Q("c-068", "Numbered List Criteria", "Content strategy", "Easy", "When should a numbered list be used instead of a bulleted list?", ["When listing features of a software application.", "When order is sequential, chronological, or represents ranked execution steps.", "When displaying command line flags.", "When creating an index."], 1, "Numbered lists signify sequential dependencies where execution order matters."),
+    {
+        id: "c-069", title: "Structural Anti-Pattern Audit", cat: "Content strategy", diff: "Medium", type: "write",
+        prompt: "Audit a document using a table to present 4 linear setup steps.",
+        source: "", hint: "Target constraints: Identify structural error in using a table for 4 sequential steps. 1 sentence fix.",
+        checks: [
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Recommends a numbered list instead of a table", (t) => /numbered list/i.test(t) && /table/i.test(t)],
+            ["Mentions execution order or accessibility", has(/order|sequence|accessibility|screen reader/i)]
+        ],
+        model: "Sequential steps must use a Markdown numbered list instead of a table to maintain clear execution order and screen reader accessibility."
+    },
+    Q("c-070", "Table Responsive Column Limits", "Content strategy", "Medium", "What is the maximum recommended number of columns for responsive web documentation tables?", ["10 columns", "3 to 4 columns", "8 columns", "Unlimited"], 1, "Tables exceeding 4 columns cause severe horizontal scrolling friction on small viewports. Architecture Boundary Cases (Block 3)"),
+    Q("c-071", "DITA Metadata Container", "Content strategy", "Hard", "Which XML element in DITA contains metadata such as target audience, author, and search keywords?", ["<prolog>", "<shortdesc>", "<related-links>", "<conbody>"], 0, "The <prolog> element houses topic-level metadata separate from renderable body text."),
+    {
+        id: "c-072", title: "Callout Box Formatting", cat: "Content strategy", diff: "Easy", type: "write",
+        prompt: "Format a critical data retention warning callout block.",
+        source: "", hint: "Target constraints: Create Markdown blockquote note. Max 15 words.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["Uses Markdown blockquote syntax (>)", has(/^>\s*\S/m)],
+            ["Mentions saving secret key and no recovery", (t) => /secret key/i.test(t) && /recover|lost/i.test(t)]
+        ],
+        model: "> **Important:** Save your secret key. You cannot recover lost keys."
+    },
+    Q("c-073", "Progressive Disclosure UX", "Content strategy", "Hard", "What is \"progressive disclosure\" in technical documentation design?", ["Hiding advanced details or edge cases behind expandables or links to avoid overwhelming users.", "Publishing documentation one page per day.", "Translating docs into foreign languages over time.", "Disclosing security bugs after 90 days."], 0, "Progressive disclosure manages cognitive load by presenting core info first and hiding complex details until requested."),
+    {
+        id: "c-074", title: "De-Gerund Heading Refactoring", cat: "Content strategy", diff: "Easy", type: "write",
+        prompt: "Rewrite this following the constraints: Max 5 words. Eliminate gerunds.",
+        source: "Managing and Configuring User Permissions", hint: "Target constraints: Max 5 words. Eliminate gerunds.",
+        checks: [
+            ["5 words or fewer", max(5)],
+            ["No gerunds (managing, configuring)", hasNot(/\b\w+ing\b/i)],
+            ["Uses imperative verb and mentions user permissions", (t) => /configure|manage|set/i.test(t) && /permissions?/i.test(t)]
+        ],
+        model: "Configure User Permissions"
+    },
+    Q("c-075", "Multi-Version Documentation Layouts", "Content strategy", "Hard", "Which navigation model is best suited for extensive multi-version software documentation portals?", ["Single long scrolling HTML page with no sidebar.", "Hierarchical left sidebar navigation combined with top-level version switcher drop-downs.", "Footer links only.", "In-text inline links only."], 1, "Complex portals rely on persistent left sidebars and explicit top-level version selectors."),
+    Q("c-076", "Hallucination-Proof System Prompting", "AI & style automation", "Hard", "You are designing a system prompt for an LLM to rewrite technical content. Which system instruction best prevents hallucinated steps?", ["\"Rewrite this text to make it sound professional and add extra helpful setup steps.\"", "\"You are a technical editor. Rewrite the text for conciseness using active voice. Do NOT add new facts, commands, or steps not present in the source text.\"", "\"Fix grammar errors and make up missing setup details.\"", "\"Summarize this page into a short bullet list.\""], 1, "Explicit negative constraints (\"Do NOT add new facts...\") bound the LLM's generative scope and prevent invented details."),
+    {
+        id: "c-077", title: "System Role Framing Draft", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Draft a system prompt role statement for an automated API doc reviewer bot.",
+        source: "", hint: "Target constraints: Max 25 words. Define persona, task, and 1 explicit operational constraint.",
+        checks: [
+            ["25 words or fewer", max(25)],
+            ["Defines persona, audit task, and constraint", (t) => /editor|writer/i.test(t) && /passive voice|acronyms?/i.test(t) && /without|do not|never/i.test(t)]
+        ],
+        model: "Act as a senior technical editor. Audit API endpoint descriptions for passive voice and flag unexpanded\nacronyms without changing code syntax."
+    },
+    Q("c-078", "Few-Shot Prompting Strategy", "AI & style automation", "Medium", "Which technique best improves LLM compliance when converting unstructured prose into Markdown tables?", ["Asking the LLM politely in prose.", "Providing a Few-Shot example showing input prose mapped directly to the target Markdown table structure.", "Running the prompt multiple times without instructions.", "Increasing temperature parameter to 1.0."], 1, "Few-shot prompting demonstrates the exact input-output schema, minimizing structural drift."),
+    {
+        id: "c-079", title: "JSON Output Enforcement Clause", cat: "AI & style automation", diff: "Medium", type: "write",
+        prompt: "Write a prompt constraint clause restricting LLM response to valid JSON only.",
+        source: "", hint: "Target constraints: Max 15 words. Restrict output to pure JSON code blocks.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["Requires valid JSON in a code fence with no prose", (t) => /json/i.test(t) && /code (fence|block)/i.test(t) && /no |do not|without/i.test(t)]
+        ],
+        model: "Return output strictly as valid JSON inside a code fence. Do not include introductory text."
+    },
+    Q("c-080", "LLM Temperature Parameter Logic", "AI & style automation", "Medium", "How does setting the LLM `temperature` parameter to `0.0` affect technical writing automation tasks?", ["Makes responses creative and unpredictable.", "Minimizes randomness, producing deterministic, consistent, and factual outputs.", "Increases token generation speed by 50%.", "Automatically formats text into HTML."], 1, "Zero temperature selects highest-probability tokens, yielding consistent results for technical audits."),
+    Q("c-081", "Handling AI Feature Hallucinations", "AI & style automation", "Medium", "An AI model generates documentation for a non-existent CLI flag `--force-retry`. What is this called, and how must a writer respond?", ["Style Violation; correct capitalization.", "AI Hallucination; verify against binary output or source code before approving documentation.", "Optimization; retain in docs for future releases.", "Context Saturation; delete paragraph."], 1, "Hallucinations introduce fake features; writers must validate all AI claims against code."),
+    {
+        id: "c-082", title: "AI Verification Checklist Step", cat: "AI & style automation", diff: "Medium", type: "write",
+        prompt: "Write a verification protocol step for checking AI-generated commands.",
+        source: "", hint: "Target constraints: Max 20 words. 1-sentence verification step for code snippets.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Mentions testing commands in a clean environment", (t) => /test|run/i.test(t) && /command|snippet/i.test(t) && /clean|local|environment/i.test(t)]
+        ],
+        model: "Test every terminal command in a clean local environment to ensure code snippets execute without errors."
+    },
+    Q("c-083", "Stale RAG Embedding Hazards", "AI & style automation", "Hard", "When using Retrieval-Augmented Generation (RAG) for internal docs, what is the primary risk of out-of-date vector embeddings?", ["Slow response latency.", "Grounding responses in deprecated product specs while presenting them as current facts.", "Failure to render list bullet points.", "Higher token costs."], 1, "Stale vector databases feed obsolete facts into model context windows, producing confident inaccurate docs."),
+    {
+        id: "c-084", title: "Factual Technical Audit", cat: "AI & style automation", diff: "Medium", type: "write",
+        prompt: "AI Statement: \"HTTP GET requests carry sensitive user passwords inside the request payload body.\"",
+        source: "", hint: "Target constraints: Correct technical error in 1 sentence.",
+        checks: [
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Explains GET has no body and passwords belong in POST", (t) => /get/i.test(t) && /query/i.test(t) && /post/i.test(t) && /password/i.test(t)]
+        ],
+        model: "Correction: HTTP GET requests do not have payload bodies; parameters belong in query strings, and passwords belong in POST bodies."
+    },
+    Q("c-085", "Metric for AI Summary Accuracy", "AI & style automation", "Hard", "Which metric is most critical when evaluating LLM summaries of software architecture design docs?", ["Fluency score", "Semantic Factual Precision (Grounding) against source specification", "Word count length", "Reading ease score"], 1, "Technical documentation prioritizes strict factual grounding over stylistic embellishment."),
+    {
+        id: "c-086", title: "Vale YAML Rule Authoring", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Code the YAML linter rule.",
+        source: "", hint: "Target constraints: Write Vale `existence` rule flagging the token \"please\". Max 4 YAML lines.",
+        checks: [
+            ["4 YAML lines or fewer", (t) => lines(t).length <= 4],
+            ["Includes extends: existence, message, and tokens with please", (t) => /extends:\s*existence/.test(t) && /message:/.test(t) && /tokens:/.test(t) && /please/.test(t)]
+        ],
+        model: "extends: existence\nmessage: \"Avoid using '%s'. Keep instructions direct and imperative.\"\ntokens:\n  - please"
+    },
+    Q("c-087", "Markdownlint MD013 Purpose", "AI & style automation", "Easy", "What does the Markdownlint rule `MD013` enforce?", ["Header increment validation", "Line length limits", "List indentation rules", "Trailing spaces detection"], 1, "Rule `MD013` checks maximum line length limits inside Markdown source files."),
+    {
+        id: "c-088", title: "Vale Linter Integration Step", cat: "AI & style automation", diff: "Medium", type: "write",
+        prompt: "Explain how automated style linters fit into modern Git workflows.",
+        source: "", hint: "Target constraints: Explain CI/CD linter integration in 1 sentence. Max 20 words.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Mentions Vale, CI/CD, and blocking non-compliant PRs", (t) => /vale/i.test(t) && /ci\/cd|actions|pipeline/i.test(t) && /pr|pull request|merge/i.test(t)]
+        ],
+        model: "Vale runs automated style checks in GitHub Actions CI/CD to block non-compliant PRs before merge."
+    },
+    Q("c-089", "Vale Extension Points for Prohibited Words", "AI & style automation", "Hard", "Which Vale extension point is used to flag forbidden terms (e.g., flagging \"spindown\")?", ["`substitution`", "`existence`", "`spelling`", "`repetition`"], 1, "The `existence` extension point raises errors whenever specified terms appear in source text."),
+    {
+        id: "c-090", title: "Converting Style Rules to Regex", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Convert style constraint into a linter rule assertion.",
+        source: "", hint: "Target constraints: Max 1 sentence. Convert \"No em-dashes\" rule into regex assertion logic.",
+        checks: [
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Includes regex pattern for em-dash (—) and Style Violation", (t) => /regex|pattern/i.test(t) && /—/.test(t) && /style violation/i.test(t)]
+        ],
+        model: "Regex pattern `—` must trigger a Style Violation error across all Markdown files."
+    },
+    Q("c-091", "Pre-Processing Logs for Public LLMs", "AI & style automation", "Medium", "Prior to sending enterprise system logs to a commercial public LLM API for summary generation, what step is mandatory?", ["Minify log size.", "Redact all PII (Personally Identifiable Information) , internal IP addresses, and API secret keys.", "Convert logs into Markdown.", "Compress into `.zip`."], 1, "Security compliance requires stripping credentials and PII to prevent data leaks into third-party AI training sets."),
+    {
+        id: "c-092", title: "Log Anonymization Redaction", cat: "AI & style automation", diff: "Medium", type: "write",
+        prompt: "Rewrite this log line, redacting the IP address as `<IP_ADDRESS>` and the secret key as `<SECRET_KEY>`.",
+        source: "Client 192.168.1.45 failed auth using key sk_live_99abc123.", hint: "Target constraints: Redact sensitive items using `<IP_ADDRESS>` and `<SECRET_KEY>`.",
+        checks: [
+            ["Redacts IP address and secret key using placeholders", (t) => /<IP_ADDRESS>/.test(t) && /<SECRET_KEY>/.test(t)],
+            ["Removes raw IP (192.168.1.45) and secret (sk_live_99abc123)", hasNot(/192\.168\.1\.45|sk_live_99abc123/)]
+        ],
+        model: "Client <IP_ADDRESS> failed auth using key <SECRET_KEY>."
+    },
+    Q("c-093", "Regex for API Key Masking", "AI & style automation", "Hard", "Which regex pattern accurately targets a 32-character hexadecimal API Key string for automated redaction?", ["`[0-9a-fA-F]{32}`", "`[a-z]`", "`\\d{3}`", "`.*`"], 0, "Specifically matches a 32-character hexadecimal key signature string."),
+    {
+        id: "c-094", title: "AI Safety Rule Statement", cat: "AI & style automation", diff: "Easy", type: "write",
+        prompt: "Draft an AI safety rule for technical writers.",
+        source: "", hint: "Target constraints: Max 20 words. Draft 1-sentence corporate AI policy rule.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Prohibits uploading unannounced features, customer data, or keys", (t) => /never|do not/i.test(t) && /customer data|keys?|features?/i.test(t) && /ai|prompt/i.test(t)]
+        ],
+        model: "Never upload unannounced product features, customer data, or internal security keys into public AI prompts."
+    },
+    Q("c-095", "Private Instance AI Advantage", "AI & style automation", "Hard", "Why should enterprise documentation teams prefer private cloud instance deployments over public web chat interfaces?", ["Private instances guarantee data privacy by disabling data logging and preventing prompts from training base models.", "Public web apps are slower.", "Private endpoints create better charts.", "Public apps do not render code tags."], 0, "Enterprise private instances provide contractual guarantees that proprietary prompt data will not be logged or used for retraining. Advanced AI Boundary Cases (Block 4)"),
+    Q("c-096", "Context Window Saturation Concept", "AI & style automation", "Hard", "What is \"Context Window Saturation\" when passing large technical manuals into an LLM context?", ["The model crashes on empty files.", "As context length expands, retrieval accuracy degrades, leading to overlooked details near the middle of text (\"lost in the middle\").", "The model translates text into foreign languages automatically.", "Formatting tags fail to render."], 1, "Context bloat causes degradation in retrieval precision for dense facts located in middle sections."),
+    {
+        id: "c-097", title: "System Rule Execution Prompt", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Draft system execution constraints for output list generation.",
+        source: "", hint: "Target constraints: Max 2 sentences. Specify structural constraints for list output.",
+        checks: [
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["Requires Markdown numbered lists and forbids intro commentary", (t) => /numbered list/i.test(t) && /never|do not|no /i.test(t)]
+        ],
+        model: "Format all procedural output as Markdown numbered lists. Never write introductory commentary before the first step."
+    },
+    Q("c-098", "System vs User Prompt Hierarchy", "AI & style automation", "Medium", "What role does a system prompt play relative to a user prompt in LLM architectures?", ["System prompts are optional suggestions; user prompts take priority.", "System prompts establish global behavior rules, operational boundaries, and formatting constraints that govern user prompts.", "System prompts only set styling flags.", "System prompts execute after user responses are generated."], 1, "System prompts define overarching behavioral guardrails, priority rules, and execution persona."),
+    {
+        id: "c-099", title: "Direct System Rule Conversion", cat: "AI & style automation", diff: "Medium", type: "write",
+        prompt: "Rewrite this following the constraints: Max 8 words. Convert passive suggestion into imperative rule.",
+        source: "It would be good if code blocks had language tags.", hint: "Target constraints: Max 8 words. Convert passive suggestion into imperative rule.",
+        checks: [
+            ["8 words or fewer", max(8)],
+            ["Uses imperative rule about language tags on code blocks", (t) => /language tags?/i.test(t) && /code blocks?/i.test(t)]
+        ],
+        model: "Always specify language tags on code blocks."
+    },
+    Q("c-100", "Linter CI/CD Enforcement Balance", "AI & style automation", "Hard", "When configuring automated documentation linting bots, what is the optimal strategy for balancing enforcement with developer speed?", ["Fail CI/CD builds on every single minor stylistic suggestion.", "Block PR merges strictly for critical errors (broken links, invalid syntax, style violations) while reporting minor suggestions as non-blocking annotations.", "Disable linting completely.", "Require manual sign-off for punctuation errors."], 1, "Differentiating fatal blockers from informational suggestions prevents engineering friction while maintaining quality.")
+);
+
+/* ---------- 100-question advanced curriculum ---------- */
+PROBLEMS.push(
+    Q("a-101", "GraphQL vs REST Documentation Requirements", "API documentation", "Hard", "Unlike REST APIs which rely on multiple HTTP endpoints, how must a GraphQL API schema reference be organized for developers?", ["Grouped by endpoint URLs and HTTP GET/POST verbs.", "Structured around a single endpoint, documenting Query types, Mutation types, and custom Schema Types.", "Organized strictly by HTTP response headers.", "Using OpenAPI 3.0 YAML files exclusively."], 1, "GraphQL operates over a single endpoint; documentation centers on schema types, queries, and mutations."),
+    {
+        id: "a-102", title: "Documenting gRPC Protocol Buffers", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Write a field-level doc comment (`// ...`) for a gRPC `int64 user_id = 1;` field inside a Protobuf file (max 25 words).",
+        source: "", hint: "Target constraints: Max 25 words. Document a `.proto` field description for `user_id`.",
+        checks: [
+            ["25 words or fewer", max(25)],
+            ["Starts with // comment syntax", has(/^\/\//)],
+            ["Describes the unique 64-bit identifier", (t) => /unique|identifier|id/i.test(t) && /64-bit|numeric|auth/i.test(t)]
+        ],
+        model: "// Unique 64-bit numeric identifier generated by the authentication system."
+    },
+    Q("a-103", "GraphQL Mutation Deprecation Directives", "API documentation", "Hard", "How should a technical writer mark a field as deprecated directly inside a GraphQL schema definition?", ["Delete the field from the schema file completely.", "Append `@deprecated(reason: \"...\")` directly to the field definition.", "Write a comment line starting with `# DEPRECATED`.", "Change the field data type to `String`."], 1, "GraphQL native schema syntax uses the `@deprecated(reason: \"...\")` directive."),
+    {
+        id: "a-104", title: "Documenting Webhook Retry Policy", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Document a webhook server's automated retry policy upon receiving a non-200 HTTP code.",
+        source: "", hint: "Target constraints: Max 20 words. Include retry interval and max attempts.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Mentions exponential backoff and retry count or duration", (t) => /exponential backoff/i.test(t) && /5 times|24 hours|retries/i.test(t)]
+        ],
+        model: "The system retries failed webhook deliveries up to 5 times using exponential backoff over 24 hours."
+    },
+    Q("a-105", "OAuth 2.0 Authorization Code Flow Docs", "API documentation", "Hard", "When documenting an OAuth 2.0 Authorization Code Flow with PKCE, which parameter must be highlighted as client-generated?", ["`client_secret`", "`code_verifier` and `code_challenge`", "`access_token`", "`grant_type`"], 1, "PKCE requires the client app to generate the `code_verifier` and compute the derived `code_challenge`."),
+    {
+        id: "a-106", title: "Multi-Language Code Tab Structuring", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Create a multi-language code block container in MDX.",
+        source: "", hint: "Target constraints: Write MDX component tags for Python and Node.js tabs. Max 20 words.",
+        checks: [
+            ["Uses <Tabs> and <TabItem> MDX tags", (t) => /<Tabs>/i.test(t) && /<TabItem/i.test(t) && /<\/Tabs>/i.test(t)],
+            ["Includes Python and Node.js tabs", (t) => /python/i.test(t) && /node/i.test(t)]
+        ],
+        model: "<Tabs>\n  <TabItem value=\"python\" label=\"Python\">\n    ```python\n    client.get()\n    ```\n  </TabItem>\n  <TabItem value=\"node\" label=\"Node.js\">\n    ```js\n    await client.get();\n    ```\n  </TabItem>\n</Tabs>"
+    },
+    Q("a-107", "Documenting Asynchronous Methods in SDKs", "API documentation", "Hard", "When documenting JavaScript/Node.js SDK methods that return Promises, how should sample execution code be written?", ["Use blocking synchronous syntax `var data = client.get()`.", "Use modern `async/await` syntax wrapped inside a try-catch block.", "Omit error handling completely to shorten snippet length.", "Use raw callback chains without error handling."], 1, "Modern Node.js SDK docs require `async/await` and explicit error boundaries via try-catch."),
+    {
+        id: "a-108", title: "Documenting SDK Client Instantiation", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Write a lead-in statement for instantiating the Python SDK client.",
+        source: "", hint: "Target constraints: Max 18 words. Active imperative statement for Python client setup.",
+        checks: [
+            ["18 words or fewer", max(18)],
+            ["Mentions ApiClient and environment variables/secrets", (t) => /apiclient/i.test(t) && /environment|env|secret/i.test(t)]
+        ],
+        model: "Instantiate the `ApiClient` using your environment variable secrets."
+    },
+    Q("a-109", "Semantic Versioning (SemVer) Breaking Changes", "Release notes", "Hard", "According to SemVer rules (`MAJOR.MINOR.PATCH`) , which release increment requires publishing a migration guide for breaking SDK changes?", ["`PATCH` version change (e.g., `1.0.1` to `1.0.2`)", "`MINOR` version change (e.g., `1.1.0` to `1.2.0`)", "`MAJOR` version change (e.g., `1.0.0` to `2.0.0`)", "Build metadata change (e.g., `1.0.0+build12`)"], 2, "`MAJOR` version bumps signal backward-incompatible breaking API/SDK changes requiring migration docs."),
+    {
+        id: "a-110", title: "Documenting Rate Limit Exceeded Response Headers", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "State the response headers used to check remaining rate capacity and reset time.",
+        source: "", hint: "Target constraints: Max 20 words. List the 2 standard headers developers must check.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Lists RateLimit-Remaining and RateLimit-Reset headers", (t) => /RateLimit-Remaining/i.test(t) && /RateLimit-Reset/i.test(t)]
+        ],
+        model: "Inspect `RateLimit-Remaining` to check quota and `RateLimit-Reset` to find the timestamp for quota reset."
+    },
+    Q("a-111", "OpenAPI 3.1 vs 3.0 Type Array Support", "API documentation", "Hard", "How does OpenAPI 3.1 define a field that can accept either a string or a null value, aligning with JSON Schema?", ["`type: string` and `nullable: true`", "`type: [string, \"null\"]`", "`type: string-or-null`", "`nullable: string`"], 1, "OpenAPI 3.1 adopts full JSON Schema compliance, replacing `nullable: true` with type arrays like `[string, \"null\"]`."),
+    {
+        id: "a-112", title: "Writing OpenAPI Discriminator Objects", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Define the role of `discriminator` in OpenAPI polymorphic schemas.",
+        source: "", hint: "Target constraints: Max 2 sentences. Explain the purpose of `discriminator` in OpenAPI polymorphic schemas.",
+        checks: [
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["Explains discriminator selects sub-schema for polymorphic payloads", (t) => /discriminator/i.test(t) && /sub-schema|schema/i.test(t) && /polymorphic/i.test(t)]
+        ],
+        model: "The `discriminator` object determines which specific payload sub-schema applies based on a field value in polymorphic responses."
+    },
+    Q("a-113", "OpenAPI `webhooks` Root Key", "API documentation", "Hard", "Where are out-of-band event notifications documented at the root level in OpenAPI 3.1 specs?", ["Under `paths./webhook`", "Under the top-level `webhooks` map object", "Under `components.callbacks`", "Under `info.events`"], 1, "OpenAPI 3.1 added a top-level `webhooks` key to document provider-sent events independent of API path endpoints."),
+    {
+        id: "a-114", title: "Security Requirement Object in OpenAPI", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Code the root-level YAML `security` block.",
+        source: "", hint: "Target constraints: Write YAML declaration requiring Bearer Auth globally. Max 3 lines.",
+        checks: [
+            ["3 YAML lines or fewer", (t) => lines(t).length <= 3],
+            ["Includes security: and BearerAuth: []", (t) => /^security:/m.test(t) && /-\s*BearerAuth:\s*\[\]/m.test(t)]
+        ],
+        model: "security:\n- BearerAuth: []"
+    },
+    Q("a-115", "Parameter Locations in OpenAPI Specs", "API documentation", "Hard", "Which value is invalid for the `in` property of an OpenAPI Parameter Object?", ["`in: path`", "`in: query`", "`in: body`", "`in: header`"], 2, "OpenAPI 3.0+ removed `in: body` (replacing it with `requestBody`); valid `in` values are `path`, `query`, `header`, and `cookie`."),
+    Q("a-116", "DITA Keyref Resolution Logic", "Content strategy", "Hard", "Why are indirect key references (`keyref`) preferred over direct file path references (`href`) in enterprise DITA publishing systems?", ["Direct `href` references increase build time by 50%.", "`keyref` decouples topic links from physical folder paths, enabling dynamic target resolution across different deliverable maps.", "Direct `href` paths do not compile to PDF.", "`keyref` tags do not require XML validation."], 1, "Indirect key resolution allows topics to remain location-agnostic and dynamically relink based on map configuration."),
+    {
+        id: "a-117", title: "DITA Subject Scheme Maps", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "Define the role of a DITA subject scheme map in content taxonomy governance.",
+        source: "", hint: "Target constraints: Max 2 sentences. Explain the purpose of a DITA `subjectScheme` map.",
+        checks: [
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["Explains controlled values/taxonomy for metadata attributes", (t) => /subjectScheme/i.test(t) && /controlled|taxonomy/i.test(t) && /metadata|attribute|profiling/i.test(t)]
+        ],
+        model: "A `subjectScheme` map defines controlled values and taxonomy hierarchies for metadata attributes, enforcing valid profiling tags across authoring teams."
+    },
+    Q("a-118", "DITA Element Specialization Hierarchy", "Content strategy", "Hard", "In custom DITA specialization, what must every newly specialized XML element declare in its `@class` attribute?", ["The name of the authoring writer.", "A complete lineage string tracing back to the unspecialized base DITA ancestor element.", "The external URL of the DTD/Schema validator.", "The file creation date."], 1, "DITA processing engines rely on the `@class` attribute inheritance string to process specialized tags as base tags when needed."),
+    {
+        id: "a-119", title: "Writing Dynamic Key Definitions in DITA Maps", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "Code the DITA map key definition tag.",
+        source: "", hint: "Target constraints: Write valid XML `<keydef>` tag assigning key `prodname` value \"CloudShield\".",
+        checks: [
+            ["Uses valid <keydef> XML tag with keys=\"prodname\"", (t) => /<keydef\s+keys=["']prodname["']>/i.test(t) && /<\/keydef>/i.test(t)],
+            ["Includes CloudShield keyword", has(/CloudShield/)]
+        ],
+        model: "<keydef keys=\"prodname\"><topicmeta><keywords><keyword>CloudShield</keyword></keywords></topicmeta></keydef>"
+    },
+    Q("a-120", "DITAVAL Conditional Processing", "Content strategy", "Hard", "What does a DITAVAL file execute during the publishing build pipeline?", ["Converts Markdown syntax into HTML tags.", "Filters, includes, excludes, or flags content based on metadata profiling attributes (e.g., `audience=\"admin\"`).", "Auto-corrects spelling errors across topics.", "Generates automated REST client libraries."], 1, "DITAVAL files evaluate metadata attributes to conditionally include or exclude topics during build filtering."),
+    {
+        id: "a-121", title: "Git Submodule vs Package Inclusion", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "Identify a primary operational risk of managing shared docs via Git submodules.",
+        source: "", hint: "Target constraints: Max 20 words. State 1 risk of using Git submodules for docs.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Mentions detached HEAD or extra sync commands/stale commits", (t) => /detached head|sync|stale/i.test(t)]
+        ],
+        model: "Submodules create detached HEAD state risks and require extra developer sync commands to prevent stale content commits."
+    },
+    Q("a-122", "Cross-Repository Documentation Governance", "Content strategy", "Hard", "In microservice architectures where code resides across dozens of repos, how can technical writers ensure docs stay centralized?", ["Force developers to write documentation in a single shared Word document.", "Embed `/docs` folders in code repos and use automated CI workflows to aggregate content into a central portal build.", "Manually copy-paste Markdown files between repositories weekly.", "Require writers to hold commit rights across all engineering repositories."], 1, "Decentralized authoring in `/docs` merged via automated CI aggregation pipelines maintains single-portal access."),
+    {
+        id: "a-123", title: "Documenting CLI Tool Flags with Standard Markdown", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "Format CLI flag `--output` with string value.",
+        source: "", hint: "Target constraints: Format 1 command flag in Markdown description list. Max 15 words.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["Uses inline code for --output and Markdown definition (:)", (t) => /`--output[^`]*`/i.test(t) && /^:\s+/m.test(t)]
+        ],
+        model: "`--output <string>`\n: Specifies export format (json, yaml, text). Default: json."
+    },
+    Q("a-124", "Search Index Generation for SSGs", "Content strategy", "Hard", "How do modern static site generators (e.g., Docusaurus, Starlight) implement full-text site search without back- end servers?", ["By querying the database on every search request.", "By generating a static JSON search index during build time, queried via client-side libraries (e.g., Algolia DocSearch, Pagefind).", "By loading all HTML files into memory when the home page opens.", "Static sites cannot support search functionality."], 1, "Static indexing at build time powers lightweight client-side search engines without back-end infrastructure."),
+    {
+        id: "a-125", title: "CODEOWNERS File Setup for Docs", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "Write the Git `CODEOWNERS` line assigning `/docs/` to `@tech-writers`.",
+        source: "", hint: "Target constraints: Write single-line CODEOWNERS pattern assigning `/docs/` path to team `@tech-writers`.",
+        checks: [
+            ["Single-line CODEOWNERS pattern", (t) => lines(t).length === 1],
+            ["Maps /docs/ to @tech-writers", has(/^\/docs\/\s+@tech-writers$/)]
+        ],
+        model: "/docs/ @tech-writers"
+    },
+    Q("a-126", "HTTP Status Codes for Moved Documentation Pages", "Content strategy", "Hard", "When permanently migrating a documentation URL to a new path, which HTTP redirect status code must be configured?", ["`302 Found` (Temporary Redirect)", "`301 Moved Permanently`", "`307 Temporary Redirect`", "`404 Not Found`"], 1, "`301 Moved Permanently` transfers link equity and instructs search crawlers and clients to update saved bookmarks."),
+    {
+        id: "a-127", title: "Netlify/Vercel Redirect Syntax", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "Write a 1-line `_redirects` file entry mapping `/old-path` to `/new-path` with status 301.",
+        source: "", hint: "Target constraints: Write a 1-line redirect rule mapping `/old-path` to `/new-path` with 301 status.",
+        checks: [
+            ["Single-line redirect rule", (t) => lines(t).length === 1],
+            ["Maps /old-path to /new-path with 301 status", has(/^`?\/old-path\s+\/new-path\s+301`?$/)]
+        ],
+        model: "`/old-path /new-path 301`"
+    },
+    Q("a-128", "Canonical URL Tags in Documentation", "Content strategy", "Hard", "Why are canonical URL HTML tags (`<link rel=\"canonical\" href=\"...\">`) critical for multi-version documentation portals?", ["They force users to switch dark mode settings.", "They prevent search engine duplicate content penalties by pointing search engines to the primary current documentation version.", "They encrypt sensitive data on the page.", "They disable external search indexing."], 1, "Canonical tags inform search engines which version (usually latest/stable) is the primary authoritative URL."),
+    {
+        id: "a-129", title: "Broken Link Automated Auditing", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "Explain automated link checking setup.",
+        source: "", hint: "Target constraints: Max 20 words. State how to automate link validation in CI/CD.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Mentions a link checker CLI and CI/CD workflow", (t) => /lychee|markdown-link-check|link checker/i.test(t) && /github actions|ci\/cd|workflow|pull request/i.test(t)]
+        ],
+        model: "Run a link checker CLI tool (like `lychee` or `markdown-link-check`) during GitHub Actions pull request workflows."
+    },
+    Q("a-130", "Managing EOL Product Documentation", "Content strategy", "Hard", "What is the best user-experience strategy for handling End-of-Life (EOL) product documentation pages?", ["Delete all files immediately to return 404 errors.", "Keep pages published with a prominent top banner indicating EOL status and pointing to the replacement product docs.", "Silently redirect all URLs to the corporate marketing homepage.", "Change text to bold red font without explanatory notes."], 1, "Retaining EOL pages with top warning callouts preserves reference value while guiding users to supported paths."),
+    {
+        id: "a-131", title: "Alt Text for Complex Architecture Diagrams", cat: "Grammar and style", diff: "Hard", type: "write",
+        prompt: "Write image alt text for an architecture flowchart.",
+        source: "", hint: "Target constraints: Max 25 words. Draft alt text describing a 3-tier cloud architecture diagram.",
+        checks: [
+            ["25 words or fewer", max(25)],
+            ["Avoids generic alt text like \"diagram image\"", hasNot(/^\s*(diagram image|image of|picture of)/i)],
+            ["Describes CDN, API Gateway, and Lambda/microservices", (t) => /cdn|cloudfront/i.test(t) && /api gateway/i.test(t) && /lambda|microservice/i.test(t)]
+        ],
+        model: "Architecture diagram showing user traffic routed through CloudFront CDN to API Gateway, then forwarded to microservice Lambda functions."
+    },
+    Q("a-132", "WCAG Color Contrast Ratio Limits", "Grammar and style", "Hard", "What minimum color contrast ratio does WCAG 2.1 AA require for normal body text against its background?", ["2.5:1", "3.0:1", "4.5:1", "7.0:1"], 2, "WCAG 2.1 Level AA mandates a minimum contrast ratio of 4.5:1 for standard body text size."),
+    {
+        id: "a-133", title: "Accessible Data Table Formatting", cat: "Grammar and style", diff: "Hard", type: "write",
+        prompt: "Write an accessible HTML table header cell (`<th scope=\"col\">`) for \"Endpoint URL\".",
+        source: "", hint: "Target constraints: Add accessible HTML `<th>` attribute specifying column scope. 1 line.",
+        checks: [
+            ["1 line", (t) => lines(t).length === 1],
+            ["Uses <th scope=\"col\">Endpoint URL</th>", has(/<th\s+scope=["']col["']>Endpoint URL<\/th>/i)]
+        ],
+        model: "<th scope=\"col\">Endpoint URL</th>"
+    },
+    Q("a-134", "Accessible Code Fence Syntax", "Grammar and style", "Hard", "Why must code blocks always specify language identifiers (e.g., ```` ```bash ````) for screen reader accessibility?", ["Language tags allow screen readers to announce code context properly and switch pronunciation models.", "Without tags, code blocks fail to render on screen.", "It reduces file download size.", "It prevents SQL injection attacks."], 0, "Language tags signal screen reader engine rules to read code syntax unambiguously."),
+    {
+        id: "a-135", title: "Accessible Link Label Audit", cat: "Grammar and style", diff: "Hard", type: "write",
+        prompt: "Rewrite this following the constraints: Rewrite non-accessible link text \"Click here to see API keys\". Max 10 words.",
+        source: "Click here to see API keys.", hint: "Target constraints: Rewrite non-accessible link text \"Click here to see API keys\". Max 10 words.",
+        checks: [
+            ["10 words or fewer", max(10)],
+            ["No non-descriptive link labels (click here, here)", hasNot(/click here|\bhere\b/i)],
+            ["Uses descriptive link text for API Keys", (t) => /\[api keys\]/i.test(t)]
+        ],
+        model: "View your [API Keys](https://example.com/keys) in the dashboard."
+    },
+    Q("a-136", "Vale Rule Extension Types", "Grammar and style", "Hard", "Which Vale extension point should be used to enforce key-value pair replacements (e.g., flagging \"multi-tenant\" and suggesting \"multitenant\")?", ["`existence`", "`substitution`", "`occurrence`", "`capitalization`"], 1, "The `substitution` extension point maps incorrect terms directly to their required replacement strings."),
+    {
+        id: "a-137", title: "Authoring Vale Substitution YAML", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Draft the Vale YAML file structure.",
+        source: "", hint: "Target constraints: Write YAML substitution rule mapping \"backend\" to \"back end\" (noun). Max 6 lines.",
+        checks: [
+            ["6 YAML lines or fewer", (t) => lines(t).length <= 6],
+            ["Includes extends: substitution, swap:, and backend: back end", (t) => /extends:\s*substitution/.test(t) && /swap:/.test(t) && /backend:\s*back end/.test(t)]
+        ],
+        model: "extends: substitution\nmessage: \"Use '%s' instead of '%s'.\"\nswap:\n  backend: back end"
+    },
+    Q("a-138", "Vale Scope Settings for Code Blocks", "AI & style automation", "Hard", "How do you prevent a Vale style rule from triggering inside code blocks and inline code backticks?", ["Delete all code blocks from Markdown files.", "Define `scope: text` or exclude `code` and `tt` from rule scope settings.", "Turn off Vale during builds.", "Add `<!-- vale off -->` to every code block line manually."], 1, "Setting rule scope to prose (`text`) prevents linter execution on code elements (`code`, `tt`)."),
+    {
+        id: "a-139", title: "Vale Scripting for Sentence Length Caps", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Code the sentence length rule in Vale YAML.",
+        source: "", hint: "Target constraints: Write YAML occurrence rule capping sentence length at 30 words. Max 5 lines.",
+        checks: [
+            ["5 YAML lines or fewer", (t) => lines(t).length <= 5],
+            ["Includes extends: sentence and max: 30", (t) => /extends:\s*sentence/.test(t) && /max:\s*30/.test(t)]
+        ],
+        model: "extends: sentence\nmessage: \"Sentences must not exceed 30 words.\"\nmax: 30"
+    },
+    Q("a-140", "Vale `.vale.ini` Project Configuration", "AI & style automation", "Hard", "In a `.vale.ini` file, what directive specifies the directory path containing custom style rule folders?", ["`RulesPath = .github/styles`", "`StylesPath = .github/styles`", "`FolderPath = styles`", "`Directory = .vale/rules`"], 1, "`StylesPath` defines the root folder where Vale locates style packages and rules."),
+    {
+        id: "a-141", title: "Regex Pattern for Hardcoded Internal IPv4 Addresses", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write the regex pattern.",
+        source: "", hint: "Target constraints: Write regex targeting `10.x.x.x` private network IP strings.",
+        checks: [
+            ["Matches 10.x.x.x with escaped dots and 1-3 digit bounds", (t) => /10\\\./.test(t) && /\\d\{1,3\}/.test(t)]
+        ],
+        model: "`\\b10\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\b`"
+    },
+    Q("a-142", "Regex Lookahead for Missing Alt Text", "AI & style automation", "Hard", "Which regex pattern detects Markdown image syntax containing empty alt text bracket pairs (`![](...)`)?", ["`!\\[\\]\\(.*?\\)`", "`!\\[alt\\]\\(.*?\\)`", "`<\\s*img[ >]*>`", "`\\bimage\\b`"], 0, "`!\\[\\]\\(.*?\\)` specifically matches an exclamation mark followed by empty square brackets and URL parenthetical parameters."),
+    {
+        id: "a-143", title: "Regex for Passive Voice Past Participles", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write a regex pattern capturing helper verbs (is/was/were/been) followed by a word ending in -ed.",
+        source: "", hint: "Target constraints: Write regex pattern capturing helper verbs (is/was/were/been) followed by a word ending in -ed.",
+        checks: [
+            ["Matches helper verbs (is/was/were/been) and \\w+ed", (t) => /\bis\b/.test(t) && /\bwas\b/.test(t) && /\bwere\b/.test(t) && /\bbeen\b/.test(t) && /\\w\+ed/.test(t)]
+        ],
+        model: "`\\b(am|is|are|was|were|been|be)\\s+\\w+ed\\b`"
+    },
+    Q("a-144", "Regex Matching Non-HTTPS Insecure URLs", "AI & style automation", "Hard", "Which regex pattern flags insecure `http://` links in Markdown content while ignoring `https://` links?", ["`http://[^\\s)]+`", "`https?://[^\\s)]+`", "`http(s)://`", "`ftp://.*`"], 0, "`http://[^\\s)]+` matches explicit HTTP links without matching the secure `s` suffix."),
+    {
+        id: "a-145", title: "Regex for Trailing Whitespaces", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write the trailing whitespace regex.",
+        source: "", hint: "Target constraints: Write regex targeting trailing whitespace characters before a newline.",
+        checks: [
+            ["Matches whitespace class and end-of-line anchor ($)", (t) => /\[\s*\\t\s*\]|\\s/.test(t) && /\$$/.test(t.replace(/`/g, "").trim())]
+        ],
+        model: "`[ \\t]+$`"
+    },
+    Q("a-146", "Customizing `.markdownlint.json`", "AI & style automation", "Hard", "How do you disable rule `MD024` (multiple headers with the same content) in `.markdownlint.json` while allowing duplicate headers under different parent sections?", ["`\"MD024\": false`", "`\"MD024\": { \"siblings_only\": true }`", "`\"MD024\": { \"delete\": true }`", "`\"MD024\": \"allow\"`"], 1, "The `\"siblings_only\": true` parameter permits identical sub-headers as long as they reside under distinct parent sections."),
+    {
+        id: "a-147", title: "Overriding Linters Inline", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Draft the inline markdownlint disable comment.",
+        source: "", hint: "Target constraints: Write HTML comment to disable Markdownlint for the next line only.",
+        checks: [
+            ["Uses valid markdownlint-disable-next-line HTML comment", has(/^<\!--\s*markdownlint-disable-next-line\s*-->$/)]
+        ],
+        model: "<!-- markdownlint-disable-next-line -->"
+    },
+    Q("a-148", "CI/CD Documentation Quality Gates", "AI & style automation", "Hard", "When setting up quality gates for documentation PRs in GitHub Actions, what is the best practice for handling style violations versus syntax errors?", ["Block all PRs on every minor suggestion.", "Fail the build (exit code 1) on structural/syntax errors; post warning comments for minor style suggestions.", "Ignore syntax errors completely.", "Merge PRs automatically without running checks."], 1, "Differentiating fatal pipeline blockers from non-blocking warning comments balances code quality with engineering velocity."),
+    {
+        id: "a-149", title: "GitHub Actions Workflow File for Vale", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write the GitHub Action step YAML.",
+        source: "", hint: "Target constraints: Write step string in YAML calling `errata-ai/vale-action@v2`.",
+        checks: [
+            ["Includes Run Vale step, errata-ai/vale-action@v2, and GITHUB_TOKEN", (t) => /uses:\s*errata-ai\/vale-action@v2/.test(t) && /GITHUB_TOKEN/.test(t)]
+        ],
+        model: "- name: Run Vale\n  uses: errata-ai/vale-action@v2\n  env:\n    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}"
+    },
+    Q("a-150", "Textlint vs Vale Linter Architectures", "AI & style automation", "Hard", "What differentiates Textlint (Node.js engine) from Vale (Go engine) in technical writing tooling stacks?", ["Textlint only works on HTML files.", "Textlint relies on a JavaScript ecosystem with AST plugin rules; Vale is a standalone binary using Go speed and YAML rule configuration.", "Vale cannot run in CI pipelines.", "Textlint does not support Markdown."], 1, "Textlint utilizes JS AST plugins; Vale delivers fast compiled binary execution powered by YAML rules."),
+    Q("a-151", "Chunking Strategies for RAG Documentation Vectors", "AI & style automation", "Hard", "When chunking Markdown documentation files for vector embedding databases, what chunking strategy yields the highest precision for RAG retrieval?", ["Fixed character count splitting (e.g., exactly 500 characters regardless of headings).", "Semantic layout-aware chunking split at H2/H3 header boundaries, preserving full section context blocks.", "Splitting documents into single individual words.", "Embedding the entire 500-page document as a single vector."], 1, "Header-aware semantic chunking keeps related explanations, code snippets, and procedural steps unified within a single vector."),
+    {
+        id: "a-152", title: "Document Metadata Injection for Vector Search", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "State the essential metadata key-value pairs attached to doc vectors.",
+        source: "", hint: "Target constraints: Max 2 sentences. List 3 critical metadata keys to attach to doc vector chunks.",
+        checks: [
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["Lists page_url, product_version, and target_audience", (t) => /page_url/.test(t) && /product_version/.test(t) && /target_audience/.test(t)]
+        ],
+        model: "Attach `page_url`, `product_version`, and `target_audience` metadata to each vector chunk to enable filtered RAG queries."
+    },
+    Q("a-153", "Mitigating \"Lost in the Middle\" RAG Phenomenon", "AI & style automation", "Hard", "How can context engineers prevent LLMs from missing critical technical rules located in the middle of long retrieved contexts?", ["Place critical operational rules and system constraints at the extreme top (system prompt) and extreme bottom of the context payload.", "Write system prompts in all capital letters.", "Duplicate the entire context 5 times.", "Remove all formatting tags from context."], 0, "LLMs attend most strongly to tokens located at the absolute beginning and end of long context windows."),
+    {
+        id: "a-154", title: "Draft RAG System Grounding Guardrail", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write a prompt clause instructing the model to fall back when context lacks sufficient facts.",
+        source: "", hint: "Target constraints: Max 20 words. Write prompt clause instructing model to fallback when context is insufficient.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Instructs model to state unavailability when context lacks facts", (t) => /lacks|insufficient|missing|unavailable/i.test(t) && /context|source/i.test(t)]
+        ],
+        model: "If the provided context lacks sufficient facts to answer, state 'Information unavailable in source docs' and stop."
+    },
+    Q("a-155", "RAG Vector Overlap Settings", "AI & style automation", "Hard", "Why is a 10–20% token overlap between consecutive text chunks used in documentation vector indexing?", ["To double total vector database storage size.", "To prevent loss of semantic context for sentences split right across chunk boundaries.", "To auto-correct typos during chunking.", "It is an outdated legacy requirement."], 1, "Overlapping ensures that concepts spanning across artificial boundaries maintain semantic completeness in adjacent chunks."),
+    {
+        id: "a-156", title: "RAG Triad Evaluation Metrics", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "State the 3 metrics used to score RAG pipeline quality.",
+        source: "", hint: "Target constraints: Max 25 words. Name the 3 core metrics of the RAG Triad benchmark.",
+        checks: [
+            ["25 words or fewer", max(25)],
+            ["Names Context Relevance, Groundedness/Faithfulness, and Answer Relevance", (t) => /context relevance/i.test(t) && /groundedness|faithfulness/i.test(t) && /answer relevance/i.test(t)]
+        ],
+        model: "The RAG Triad metrics are Context Relevance, Groundedness (Faithfulness), and Answer Relevance."
+    },
+    Q("a-157", "Measuring Documentation Faithfulness (Groundedness)", "AI & style automation", "Hard", "How does an \"LLM-as-a-Judge\" evaluation script measure the Groundedness score of an AI-generated documentation draft?", ["By counting total words in the answer.", "By checking if every claim made in the generated text is directly supported by facts present in the reference source context.", "By measuring generation speed in seconds.", "By checking spelling accuracy against a standard dictionary."], 1, "Groundedness verifies that statements in the output have 100% factual provenance in the context."),
+    {
+        id: "a-158", title: "Prompting for Negative Constraint Audits", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Draft the prompt negative constraint.",
+        source: "", hint: "Target constraints: Write system instruction prohibiting invented API parameters. Max 15 words.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["Prohibits inventing parameters/endpoints not in source schema", (t) => /never|do not/i.test(t) && /parameter|endpoint|flag/i.test(t) && /schema|source/i.test(t)]
+        ],
+        model: "Never generate API parameters, flags, or endpoints that do not exist in the source schema."
+    },
+    Q("a-159", "Semantic Similarity vs Exact String Matching", "AI & style automation", "Hard", "Why is BLEU/ROUGE string matching inadequate for evaluating technical writing AI outputs compared to semantic embedding distance?", ["BLEU scores take too long to run.", "BLEU penalizes valid paraphrases and technical rewrites that convey identical meaning using different words.", "ROUGE scores require GPU processing.", "Semantic embeddings only work on code files."], 1, "N-gram matching metrics (BLEU/ROUGE) penalize valid stylistic rewrites that preserve semantic accuracy."),
+    {
+        id: "a-160", title: "LLM Judge Prompt Design for Style Guide Audits", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write the prompt for an LLM style judge.",
+        source: "", hint: "Target constraints: Max 25 words. Draft prompt asking LLM judge to flag passive voice in JSON.",
+        checks: [
+            ["25 words or fewer", max(25)],
+            ["Asks for passive voice audit and JSON output schema", (t) => /passive voice/i.test(t) && /json/i.test(t) && /sentence/i.test(t)]
+        ],
+        model: "Audit the input text for passive voice. Return JSON list: `[{\"sentence\": \"...\", \"passive_verb\": \"...\"}]`."
+    },
+    Q("a-161", "Preserving Code Syntax During PII Anonymization", "AI & style automation", "Hard", "When running automated script redaction on API payload logs before AI prompt injection, how should sensitive user IDs be replaced?", ["Delete the lines containing user IDs completely.", "Replace real values with consistent deterministic dummy placeholders (e.g., `usr _anon _1024`) to preserve structural relational integrity.", "Replace IDs with random special characters (`***`).", "Change data type from String to Boolean."], 1, "Deterministic surrogate placeholders maintain structural payload relationships without exposing real user data."),
+    {
+        id: "a-162", title: "Anonymizing Enterprise Database Connection Strings", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Rewrite this database connection string, replacing credentials and internal host/database names with `<USER>`, `<PASSWORD>`, `<HOST>`, and `<DB>`.",
+        source: "postgres://admin:SecretPass123@db.internal.corp:5432/production", hint: "Target constraints: Anonymize text: `postgres://admin:SecretPass123@db.internal.corp:5432/production`.",
+        checks: [
+            ["Masks user, password, host, and db with placeholders", (t) => /<USER>/.test(t) && /<PASSWORD>/.test(t) && /<HOST>/.test(t) && /<DB>/.test(t)],
+            ["Removes raw credentials and internal domain", hasNot(/admin|SecretPass123|db\.internal\.corp|production/)]
+        ],
+        model: "postgres://<USER>:<PASSWORD>@<HOST>:5432/<DB>"
+    },
+    Q("a-163", "HIPAA/GDPR Compliance in AI Docs Pipelines", "AI & style automation", "Hard", "Under GDPR regulations, what data security requirement applies when enterprise writers use cloud LLM APIs to translate healthcare docs?", ["Prompts must be sent via standard HTTP GET requests.", "Data Processing Agreements (DPAs) must be signed confirming zero data retention and zero training on prompt payloads.", "Documentation must be published in German only.", "AI translation is strictly prohibited by law."], 1, "Regulatory compliance demands formal DPAs prohibiting AI vendors from storing or retraining on enterprise prompt data."),
+    {
+        id: "a-164", title: "Writing Automated Presidio Redaction Rules", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "State the purpose of Microsoft Presidio in data sanitization.",
+        source: "", hint: "Target constraints: Write 1 sentence explaining Microsoft Presidio's role in AI pipelines. Max 20 words.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Explains Presidio detects and redacts PII", (t) => /presidio/i.test(t) && /pii/i.test(t) && /redact|detect/i.test(t)]
+        ],
+        model: "Presidio automatically detects and redacts PII entities in text using customizable NLP models and regular expressions."
+    },
+    Q("a-165", "Risk of Prompt Injection via External Docs", "AI & style automation", "Hard", "What is an Indirect Prompt Injection attack in RAG-powered documentation portals?", ["A user typing fast in the search bar.", "Malicious instructions embedded in scraped external web pages that override system prompts when ingested into the RAG context.", "A database crash caused by invalid JSON formatting.", "Loss of internet connection during LLM API calls."], 1, "Indirect prompt injection occurs when ingested third-party content contains hidden text instructions designed to hijack LLM behavior."),
+    Q("a-166", "Choosing Between Fine-Tuning and RAG for Technical Docs", "AI & style automation", "Hard", "Why is Retrieval-Augmented Generation (RAG) superior to Model Fine-Tuning for documenting fast-changing software products?", ["Fine-tuning models costs zero dollars.", "RAG dynamically fetches real-time updated docs without requiring expensive model retraining on every product release.", "Fine-tuned models never hallucinate.", "RAG requires no vector storage."], 1, "RAG separates knowledge storage (vector DB updated instantly) from reasoning (base LLM) , avoiding retraining overhead."),
+    {
+        id: "a-167", title: "Model Fine-Tuning Utility in Docs", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "State the optimal use case for fine-tuning rather than RAG in technical communication.",
+        source: "", hint: "Target constraints: Max 2 sentences. Identify the 1 specific writing task best solved by fine-tuning rather than RAG.",
+        checks: [
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["Identifies tone, style rules, or syntax adaptation (not factual lookup)", (t) => /tone|style|syntax|format/i.test(t)]
+        ],
+        model: "Fine-tuning excels at teaching an LLM to consistently replicate custom tone, complex style guide rules, and domain XML syntax formatting."
+    },
+    Q("a-168", "Hybrid Search Architecture in Technical Docs", "AI & style automation", "Hard", "What is \"Hybrid Search\" in documentation retrieval systems, and why is it recommended for developer docs?", ["Searching both Google and Bing simultaneously.", "Combining dense vector semantic search (for natural language queries) with sparse keyword search (BM25 for exact API flags/methods).", "Searching text files and image files using OCR.", "Searching in both light and dark display modes."], 1, "Hybrid search combines semantic intent understanding (dense vectors) with exact code/symbol keyword matching (BM25)."),
+    {
+        id: "a-169", title: "Reciprocal Rank Fusion (RRF) Logic", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "State the purpose of RRF in retrieval pipelines.",
+        source: "", hint: "Target constraints: Max 20 words. Explain the role of RRF in hybrid doc search.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Explains combining and re-ranking BM25 keyword and vector results", (t) => /bm25|keyword/i.test(t) && /vector/i.test(t) && /re-rank|combin/i.test(t)]
+        ],
+        model: "RRF re-ranks and combines search results from keyword BM25 and vector algorithms into a single optimized result list."
+    },
+    Q("a-170", "Self-Querying Vector Indexing", "AI & style automation", "Hard", "What does a \"Self-Query Retriever\" execute when a user queries: \"Show me Python SDK setup steps for v2.4\"?", ["Returns all Python files in the database.", "Uses an LLM to parse the query into semantic text (\"setup steps\") and explicit metadata filters (`language=\"python\"`, `version=\"2.4\"`).", "Deletes old version documentation.", "Asks the user to type the query in JSON format."], 1, "Self-querying extracts structured metadata filters from natural language input to refine vector retrieval precision. Mixed Advanced Diagnostic Scenarios (Questions 171–185)"),
+    Q("a-171", "Managing Monorepo Merge Conflicts in Docs", "AI & style automation", "Hard", "In a high-velocity monorepo with 50+ engineers editing docs daily, how can writers minimize git merge conflicts on main TOC files?", ["Lock the repo so only writers can edit files.", "Use auto-generating menu structures based on folder hierarchy metadata rather than maintaining a single central manual TOC file.", "Commit changes directly to main without branches.", "Edit docs once per quarter."], 1, "Folder-based auto-generated sidebar configs eliminate central file contention points in monorepos."),
+    {
+        id: "a-172", title: "Documenting Breaking REST Schema Changes", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Draft a warning callout for removing property `user_phone` in API v3 and migrating to `phone_number`.",
+        source: "", hint: "Target constraints: Max 2 sentences. Write breaking change warning for field removal.",
+        checks: [
+            ["2 sentences or fewer", (t) => sentences(t).length <= 2],
+            ["Includes Warning label, user_phone removal, and phone_number migration", (t) => /warning/i.test(t) && /user_phone/.test(t) && /phone_number/.test(t)]
+        ],
+        model: "Warning: Property `user_phone` is removed in API v3. Migrate client payloads to use the `phone_number` field."
+    },
+    Q("a-173", "Measuring Content Reuse Ratio", "AI & style automation", "Hard", "How is Content Reuse Ratio calculated in enterprise CCMS/DITA environments?", ["Total words published divided by total authoring salary.", "Percentage of published content instances generated via reusable components/conrefs versus unique authored text.", "Number of page views per month.", "Number of PDF files generated per day."], 1, "Measures operational efficiency by calculating the proportion of published content built from shared single-sourced components."),
+    {
+        id: "a-174", title: "Draft Code Syntax Rule for Vale", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write the Vale YAML existence rule.",
+        source: "", hint: "Target constraints: Write YAML rule flagging generic variable names `foo` or `bar`. Max 5 lines.",
+        checks: [
+            ["5 YAML lines or fewer", (t) => lines(t).length <= 5],
+            ["Includes extends: existence, tokens, foo, and bar", (t) => /extends:\s*existence/.test(t) && /tokens:/.test(t) && /foo/.test(t) && /bar/.test(t)]
+        ],
+        model: "extends: existence\nmessage: \"Do not use placeholder names '%s' in code examples.\"\ntokens:\n  - foo\n  - bar"
+    },
+    Q("a-175", "Handling Intermittent API Rate Limits in Code Docs", "AI & style automation", "Hard", "What implementation detail must be documented when explaining API rate limit resilience to developer consumers?", ["Tell developers to wait 24 hours between calls.", "Document exponential backoff algorithm implementation alongside handling `429 Too Many Requests` responses.", "Instruct developers to disable rate limits on their account.", "Omit rate limit discussions to prevent confusion."], 1, "Comprehensive developer docs mandate detailing `429` status code handling and exponential backoff retry patterns."),
+    {
+        id: "a-176", title: "Refactoring Ambiguous Technical Statements", cat: "Concise writing", diff: "Hard", type: "write",
+        prompt: "Rewrite this following the constraints: Rephrase text to eliminate ambiguity. Max 18 words. Imperative voice.",
+        source: "The file should be saved by clicking the button after editing is completed.", hint: "Target constraints: Rephrase text to eliminate ambiguity. Max 18 words. Imperative voice.",
+        checks: [
+            ["18 words or fewer", max(18)],
+            ["No passive voice or nominalization (should be, completed)", hasNot(/should be|completed/i)],
+            ["Uses imperative verbs (edit and select Save)", (t) => /edit/i.test(t) && /select/i.test(t) && /save/i.test(t)]
+        ],
+        model: "Edit the file, and then select **Save**."
+    },
+    Q("a-177", "Semantic Versioning Deprecation Timeline Guidelines", "Release notes", "Hard", "What is the industry-standard minimum notice period for deprecating core enterprise API endpoints before total removal?", ["24 hours", "7 days", "90 to 180 days (with explicit sunset warnings rendered in logs and documentation)", "Deprecation notice is optional."], 2, "Enterprise APIs require a minimum 90–180 day deprecation window with advance notice to avoid breaking production workloads."),
+    {
+        id: "a-178", title: "YAML Frontmatter Schema Validation", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "Code the YAML frontmatter block with `title`, `sidebar_position`, and `tags`.",
+        source: "", hint: "Target constraints: Write valid Markdown YAML frontmatter with `title`, `sidebar_position`, and `tags`.",
+        checks: [
+            ["Includes YAML frontmatter delimiters (---)", (t) => (t.match(/^---$/gm) || []).length >= 2],
+            ["Includes title, sidebar_position, and tags", (t) => /title:/.test(t) && /sidebar_position:/.test(t) && /tags:/.test(t)]
+        ],
+        model: "---\ntitle: Quickstart Guide\nsidebar_position: 1\ntags: [api, setup]\n---"
+    },
+    Q("a-179", "Cross-Language SDK Code Parity", "AI & style automation", "Hard", "How do developer documentation teams maintain parity across SDK samples written in 5 different programming languages?", ["Hire 5 separate writing teams who write independent code examples.", "Use centralized test-driven code snippet repositories where code blocks are executed against real integration APIs during CI builds.", "Write code samples in pseudo-code only.", "Translate Python directly to Java using automated regex."], 1, "Executable, test-driven code snippet repos integrated into CI verify code sample correctness across languages."),
+    {
+        id: "a-180", title: "OpenAPI Security Scheme Definition", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Code the YAML security scheme block.",
+        source: "", hint: "Target constraints: Write YAML declaration for API Key security scheme passed in header `X-API-Key`.",
+        checks: [
+            ["Includes type: apiKey, in: header, and name: X-API-Key", (t) => /type:\s*apiKey/.test(t) && /in:\s*header/.test(t) && /name:\s*X-API-Key/.test(t)]
+        ],
+        model: "ApiKeyAuth:\ntype: apiKey\nin: header\nname: X-API-Key"
+    },
+    Q("a-181", "Structural Hierarchy in Troubleshooting Topics", "AI & style automation", "Hard", "What is the standard structural layout for a technical troubleshooting topic?", ["Resolution -> Problem -> Root Cause", "Problem Description -> Symptom/Error Message -> Root Cause -> Solution Steps", "Code Snippet -> Marketing Summary", "Table of contents only"], 1, "Standard troubleshooting hierarchy leads with symptom identification followed by cause and step-by-step resolution."),
+    {
+        id: "a-182", title: "Converting Legacy Passive Help Topics", cat: "Concise writing", diff: "Hard", type: "write",
+        prompt: "Rewrite this following the constraints: Rephrase text in active voice second person. Max 15 words.",
+        source: "An application key must be generated by the user in the portal.", hint: "Target constraints: Rephrase text in active voice second person. Max 15 words.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["No passive construction (must be generated by)", hasNot(/must be generated by/i)],
+            ["Uses active imperative for generating application key", (t) => /generate/i.test(t) && /application key/i.test(t)]
+        ],
+        model: "Generate an application key in the developer portal."
+    },
+    Q("a-183", "Content Strategy for Multi-Tenant Documentation", "Content strategy", "Hard", "When documenting white-label software deployed across multiple enterprise clients with custom branding, how should UI labels be authored?", ["Hardcode the primary customer's brand name.", "Use single-source variable tokens replaced at build time via deployment environment parameters.", "Duplicate the entire documentation repository for each client.", "Omit UI label references entirely."], 1, "Build-time variable substitution allows multi-tenant publishing from a single core content repository."),
+    {
+        id: "a-184", title: "Regex Matching Malformed JSON Trailing Commas", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write the regex pattern.",
+        source: "", hint: "Target constraints: Write regex targeting trailing comma before closing brace `},` or `]`.",
+        checks: [
+            ["Matches comma, optional whitespace, and closing } or ]", (t) => /,\\s\*/.test(t) && /\}|\]/.test(t)]
+        ],
+        model: "`,\\s*([\\}\\]])`"
+    },
+    Q("a-185", "OpenTelemetry & Observability Documentation", "AI & style automation", "Hard", "When documenting distributed tracing integrations, what three telemetry signals must be defined?", ["Logs, Metrics, and Traces (The 3 Pillars of Observability)", "Passwords, Keys, and Tokens", "HTML, CSS, and JavaScript", "Inputs, Outputs, and Exceptions"], 0, "OpenTelemetry architectures define telemetry data across Logs, Metrics, and Traces. Final Mastery Diagnostics (Questions 186–200)"),
+    {
+        id: "a-186", title: "Vale Governance Rule for Code Block Language Tags", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Code the Vale rule YAML.",
+        source: "", hint: "Target constraints: Write Vale rule ensuring every code fence specifies a language string. Max 5 lines.",
+        checks: [
+            ["5 YAML lines or fewer", (t) => lines(t).length <= 5],
+            ["Includes extends: existence, scope: raw, and ```\\n pattern", (t) => /extends:\s*existence/.test(t) && /scope:\s*raw/.test(t) && /```/.test(t)]
+        ],
+        model: "extends: existence\nmessage: \"Specify a language tag on all code fences.\"\nscope: raw\nraw:\n  - '```\\n'"
+    },
+    Q("a-187", "Microservices Architecture Diagram Standards", "AI & style automation", "Hard", "Which visual standard improves diagram scannability in enterprise technical architecture guides?", ["Use 15 different random colors for arrows.", "Standardize on consistent notation frameworks (e.g., C4 Model) and include explicit data flow direction arrows and legends.", "Omit all text labels from diagrams.", "Save all diagrams as animated low-resolution GIFs."], 1, "Structural notation models (such as C4) and clear directional data keys maximize architectural legibility."),
+    {
+        id: "a-188", title: "GraphQL Query Parameter Documentation", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Write the GraphQL comment line (`\"` string or `#`).",
+        source: "", hint: "Target constraints: Write GraphQL schema inline doc comment for argument `limit`. Max 15 words.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["Uses GraphQL docstring delimiters (\"\"\")", has(/^"""[\s\S]*"""$/)],
+            ["Documents maximum items and default 20", (t) => /maximum|max/i.test(t) && /20/.test(t)]
+        ],
+        model: "\"\"\"Specifies maximum number of items to return. Default is 20.\"\"\""
+    },
+    Q("a-189", "Strategy for Deprecating CLI Flags", "AI & style automation", "Hard", "How should a CLI tool flag be deprecated in terminal output and docs?", ["Throw a fatal error and crash the terminal immediately.", "Print a warning message to `stderr` indicating flag deprecation and showing the replacement flag while permitting execution.", "Silently ignore the flag.", "Delete the flag description from help output without notice."], 1, "Printing non-fatal deprecation notices to `stderr` alerts developers while avoiding breaking existing automated scripts."),
+    {
+        id: "a-190", title: "Re-writing Complex Technical Jargon", cat: "Concise writing", diff: "Hard", type: "write",
+        prompt: "Explain \"synchronous blocking I/O\" simply.",
+        source: "", hint: "Target constraints: Max 20 words. Plain language conversion for \"synchronous blocking I/O\".",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Avoids jargon (synchronous, blocking, I/O)", hasNot(/synchronous|blocking|i\/o/i)],
+            ["Explains pausing/waiting before next step", (t) => /paus|wait/i.test(t) && /finish|next/i.test(t)]
+        ],
+        model: "The system pauses and waits for the data read operation to finish before running the next step."
+    },
+    Q("a-191", "Key Metric for Technical Writing Team Impact", "AI & style automation", "Hard", "Which metric best demonstrates the business value of high-quality developer documentation to executive leadership?", ["Total line count of Markdown written.", "Reduction in support ticket volume (Deflection Rate) and reduced Time-to-First-Hello-World for developers.", "Number of Commits pushed per day.", "Number of adjectives used in topics."], 1, "Support ticket deflection and accelerated developer onboarding directly prove ROI to executive stakeholders."),
+    {
+        id: "a-192", title: "OpenAPI Server Object URL Templating", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Code the OpenAPI YAML server block.",
+        source: "", hint: "Target constraints: Write YAML `servers` object with parameterized `region` variable. Max 5 lines.",
+        checks: [
+            ["5 YAML lines or fewer", (t) => lines(t).length <= 5],
+            ["Includes servers:, {region} URL placeholder, and variables: region:", (t) => /servers:/.test(t) && /\{region\}/.test(t) && /variables:/.test(t)]
+        ],
+        model: "servers:\n- url: https://{region}.api.example.com/v1\nvariables:\nregion:\ndefault: us-east"
+    },
+    Q("a-193", "Managing Multi-Language Translation Workflows (Localization/L10n)", "AI & style automation", "Hard", "What file format is standard for exchanging translatable content chunks with Localization Service Providers (LSPs)?", ["`.pdf`", "XLIFF (`.xliff` / `.xlf`)", "`.png`", "`.docx`"], 1, "XLIFF (XML Localisation Interchange File Format) is the global standard for localization translation tools."),
+    {
+        id: "a-194", title: "Auditing LLM Documentation Outputs for Style Compliance", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "State the post-processing execution step.",
+        source: "", hint: "Target constraints: Max 20 words. Write 1 rule for LLM post-processing style filters.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Mentions Vale linter before publishing", (t) => /vale/i.test(t) && /publish|before/i.test(t)]
+        ],
+        model: "Pass all AI-generated Markdown drafts through Vale linters before publishing to catch style guide violations automatically."
+    },
+    Q("a-195", "Handling CORS (Cross-Origin Resource Sharing) Docs", "AI & style automation", "Hard", "When documenting web browser API integration, why must CORS header requirements be specified?", ["CORS speeds up CSS rendering.", "Browsers block cross-domain JavaScript API requests unless the server returns appropriate `Access-Control-Allow-Origin` headers.", "CORS encrypts database storage.", "CORS replaces API tokens."], 1, "Browser security models enforce CORS; developer docs must explain required server response headers."),
+    {
+        id: "a-196", title: "Drafting an API Endpoint Summary Table", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Write the Markdown table row.",
+        source: "", hint: "Target constraints: Format 1 row in Markdown table listing `GET /v1/health` endpoint.",
+        checks: [
+            ["Uses Markdown table pipes (| ... |)", has(/^\|.+\|$/)],
+            ["Includes GET, /v1/health, and health status description", (t) => /\bGET\b/.test(t) && /\/v1\/health/.test(t) && /health/i.test(t)]
+        ],
+        model: "| GET | /v1/health | Public | Returns system health and status checks. |"
+    },
+    Q("a-197", "Single-Sourcing API Docs Across Multiple SDK Languages", "AI & style automation", "Hard", "What tool framework allows generating documentation portals directly from code comments across multiple programming languages?", ["Doxygen / TypeDoc / Sphinx", "Microsoft Word", "Adobe InDesign", "Google Docs"], 0, "Source-code documentation generators parse inline code comments to build reference portals automatically."),
+    {
+        id: "a-198", title: "Converting Unstructured Error Notes into Matrix Format", cat: "API documentation", diff: "Hard", type: "write",
+        prompt: "Write the Markdown table header row.",
+        source: "", hint: "Target constraints: Write Markdown table header for an Error Reference guide. 4 columns.",
+        checks: [
+            ["Uses Markdown table header with 4 columns", (t) => (t.match(/\|/g) || []).length >= 5],
+            ["Includes Error Code, HTTP Status, Description, Actionable Fix", (t) => /error code/i.test(t) && /http status/i.test(t) && /description/i.test(t) && /fix/i.test(t)]
+        ],
+        model: "| Error Code | HTTP Status | Description | Actionable Fix |"
+    },
+    Q("a-199", "Establishing a Docs-as-Code Style Guide Pipeline", "AI & style automation", "Hard", "What is the most effective approach for rolling out a new enterprise style guide across 200 software developers?", ["Send a 300-page PDF file via email and demand everyone read it.", "Automate core style rules inside Vale/Markdownlint CI/CD pipeline checks so enforcement happens automatically in PRs.", "Host weekly mandatory grammar lectures.", "Reject all developer code PRs manually."], 1, "Automated linting integrated into developer workflows ensures continuous compliance without manual friction."),
+    {
+        id: "a-200", title: "Final Master Rule: Coverage First Principle", cat: "Content strategy", diff: "Hard", type: "write",
+        prompt: "State the core objective of technical documentation architecture in 1 sentence (max 15 words).",
+        source: "", hint: "Target constraints: State the ultimate goal of technical documentation architecture in 1 sentence. Max 15 words.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Mentions user outcomes and minimal friction", (t) => /user/i.test(t) && /outcome|goal|task/i.test(t) && /friction|rapid|fast/i.test(t)]
+        ],
+        model: "Enable users to achieve accurate outcomes rapidly with minimal cognitive friction."
+    }
+);
+
+/* ---------- AI governance, prompting & workflow optimization across experience tiers ---------- */
+PROBLEMS.push(
+    /* ----- Easy (0–1 Yrs) ----- */
+    Q("ai-e1", "Safe data for public AI tools", "AI & style automation", "Easy", "Which item is safe to paste into a public, unapproved AI chat tool?",
+      ["Customer email addresses from a support ticket", "An internal API key for staging", "A published, public help article paragraph you want to simplify", "Unreleased pricing plans marked confidential"], 2,
+      "Never paste PII, credentials, or confidential unreleased product details into public AI tools. Only public or properly approved, redacted content is safe."),
+    Q("ai-e2", "Verify AI-generated commands", "AI & style automation", "Easy", "An AI assistant suggests a CLI flag that you have not seen before. What should you do before adding it to the docs?",
+      ["Include it if the flag name sounds logical", "Verify it against the actual CLI source code, `--help` output, or an engineer", "Add a note saying the AI suggested it", "Bold the flag so readers notice it"], 1,
+      "AI models can invent plausible-looking flags (hallucinations). Always verify commands and parameters against the real product or an SME."),
+    Q("ai-e3", "Spot the strongest prompt", "AI & style automation", "Easy", "Which prompt will produce the most usable documentation draft?",
+      ["Write some docs about login.", "Make this better.", "Rewrite these 3 bullet points as numbered steps for a non-technical user, starting each step with a verb, in under 60 words.", "Explain everything about our auth system."], 2,
+      "Strong prompts specify the format, audience, style rules, and length limit."),
+    {
+        id: "ai-e4", title: "Draft a summary prompt", cat: "AI & style automation", diff: "Easy", type: "write",
+        prompt: "Write a prompt asking an AI assistant to summarize engineering notes into 3 bullet points for non-technical readers. 10–30 words.",
+        source: "", hint: "Include the task (summarize), format (3 bullet points), and audience (non-technical readers).",
+        checks: [
+            ["10–30 words", range(10, 30)],
+            ["Specifies 3 bullet points", (t) => /3|three/i.test(t) && /bullet/i.test(t)],
+            ["Names the non-technical audience", has(/non-technical|beginner|customer|end user/i)],
+            ["Asks to summarize the notes", has(/summariz/i)]
+        ],
+        model: "Summarize these engineering notes into 3 short bullet points for non-technical readers, using plain language and no jargon."
+    },
+    {
+        id: "ai-e5", title: "AI code verification rule", cat: "AI & style automation", diff: "Easy", type: "write",
+        prompt: "Write a 1-sentence team rule requiring writers to test or verify AI-generated code samples before publishing. Max 20 words.",
+        source: "", hint: "Start with an imperative verb like 'Test' or 'Verify' and mention publishing.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["1 sentence", (t) => sentences(t).length === 1],
+            ["Requires testing or verifying AI code samples", (t) => /test|verify/i.test(t) && /ai/i.test(t) && /code/i.test(t)],
+            ["Mentions before publishing", has(/publish/i)]
+        ],
+        model: "Test and verify every AI-generated code sample against the live product before publishing."
+    },
+    Q("ai-e6", "Best AI use for new writers", "AI & style automation", "Easy", "How can a technical writer best use AI to speed up routine work without sacrificing quality?",
+      ["Auto-publish AI drafts directly to production", "Use AI to generate a first draft or outline from verified SME notes, then edit and fact-check it", "Ask AI to invent missing product behaviors", "Replace peer reviews with AI spellcheck"], 1,
+      "AI accelerates outlining and first-drafting from verified inputs, while human writers remain responsible for accuracy, tone, and review."),
+
+    /* ----- Medium (1–3 Yrs) ----- */
+    Q("ai-m1", "Classify data before prompting", "AI & style automation", "Medium", "You have a support log containing user IDs, IP addresses, and an error message. How should you prepare it before using an approved enterprise AI tool to draft a troubleshooting entry?",
+      ["Paste the entire raw log as-is", "Redact or replace user IDs and IP addresses with placeholders like `<USER_ID>` and `<IP_ADDRESS>` first", "Only remove the error message", "Convert the log to a screenshot and upload it"], 1,
+      "Even with enterprise tools, data minimization requires stripping PII and identifiers before prompting."),
+    Q("ai-m2", "Optimize SME prep with AI", "AI & style automation", "Medium", "Engineering sends you a dense 10-page design spec before a 30-minute SME interview. What is the most effective way to use AI to prepare?",
+      ["Ask AI to write the final user guide without talking to the SME", "Ask AI to extract key user workflows, undefined terms, and open questions to guide your interview", "Paste the spec into your doc site as an FAQ", "Skip the interview because the spec is long enough"], 1,
+      "Using AI to surface gaps and targeted questions makes short SME interviews much more productive."),
+    {
+        id: "ai-m3", title: "Prompt for audience & tone", cat: "AI & style automation", diff: "Medium", type: "write",
+        prompt: "Draft a prompt asking AI to rewrite a jargon-heavy paragraph for small-business owners. Specify the audience, active voice, and a 50-word limit. 15–40 words.",
+        source: "", hint: "Name the audience, require active voice, and state the 50-word cap.",
+        checks: [
+            ["15–40 words", range(15, 40)],
+            ["Names small-business owners as the audience", has(/small[- ]business/i)],
+            ["Requires active voice", has(/active voice/i)],
+            ["Sets a 50-word limit", has(/50[- ]word|50 words/i)]
+        ],
+        model: "Rewrite this paragraph for small-business owners in plain language. Use active voice, avoid technical jargon, and keep it under 50 words."
+    },
+    {
+        id: "ai-m4", title: "Prompt for release notes", cat: "AI & style automation", diff: "Medium", type: "write",
+        prompt: "Write a prompt that turns raw commit notes into customer-facing release notes grouped under New and Fixed, excluding internal refactors. 15–45 words.",
+        source: "", hint: "Include the headings New and Fixed, customer focus, and what to exclude.",
+        checks: [
+            ["15–45 words", range(15, 45)],
+            ["Mentions New and Fixed headings", (t) => /\bnew\b/i.test(t) && /\bfixed\b/i.test(t)],
+            ["Excludes internal refactors or chores", has(/exclude|omit|skip|ignore|internal|refactor/i)],
+            ["Specifies customer-facing release notes", has(/customer|user|release notes?/i)]
+        ],
+        model: "Turn these commit notes into customer-facing release notes grouped under New and Fixed headings. Exclude internal refactors and chores, and focus on user impact."
+    },
+    Q("ai-m5", "Accountability for AI drafts", "AI & style automation", "Medium", "A writer publishes an AI-assisted API guide that contains an incorrect authentication header, breaking customer integrations. Who is accountable for the error?",
+      ["The AI model vendor", "The documentation team and the writer who published it without verification", "The customer who copied the example", "The linter tool"], 1,
+      "Human-in-the-loop governance means writers and reviewers own the technical accuracy of published documentation, regardless of whether AI assisted with the draft."),
+    {
+        id: "ai-m6", title: "AI post-editing checklist", cat: "AI & style automation", diff: "Medium", type: "write",
+        prompt: "Write a 2-step post-editing checklist for reviewing AI-generated drafts: one step for factual accuracy and one for style-guide compliance. 15–35 words.",
+        source: "", hint: "Use numbered steps (1. and 2.) starting with verbs.",
+        checks: [
+            ["15–35 words", range(15, 35)],
+            ["2 numbered steps", (t) => stepsOf(t).length === 2],
+            ["Covers factual accuracy or SME verification", has(/fact|accura|verify|source|sme/i)],
+            ["Covers style-guide compliance", has(/style|voice|tone|lint/i)]
+        ],
+        model: "1. Verify all commands, endpoints, and facts against source code or an SME.\n2. Edit the draft for active voice, plain language, and style-guide compliance."
+    },
+
+    /* ----- Hard (3+ Yrs) ----- */
+    Q("ai-h1", "Risk-tiering AI doc workflows", "AI & style automation", "Hard", "Which documentation type carries the highest hallucination risk and requires the strictest human SME sign-off when drafted with AI?",
+      ["Internal team glossary definitions", "Release-note formatting templates", "Security, authentication, and billing API integration guides", "UI button-label brainstorming"], 2,
+      "Errors in security, auth, or billing docs can cause outages, data leaks, or financial loss, so they require mandatory SME verification."),
+    Q("ai-h2", "Standardize team prompt libraries", "AI & style automation", "Hard", "As a docs lead, how should you govern reusable AI prompts across a 12-person writing team?",
+      ["Let each writer keep private prompts in personal notes", "Store version-controlled prompt templates in Git alongside style rules, with owners and review cycles", "Ban all prompt sharing", "Hardcode prompts inside published Markdown files"], 1,
+      "Version-controlled prompt libraries in Git ensure consistent tone, enforce governance guardrails, and allow peer review when style rules evolve."),
+    {
+        id: "ai-h3", title: "Enterprise AI governance clause", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write an org-wide AI governance policy clause for technical writers covering approved tools, PII/secret redaction, and mandatory human review. 25–60 words.",
+        source: "", hint: "Use clear policy language ('must', 'only') and cover all three governance pillars.",
+        checks: [
+            ["25–60 words", range(25, 60)],
+            ["Requires using approved AI tools only", has(/approved/i)],
+            ["Requires redacting PII or secrets", (t) => /redact|strip|remove/i.test(t) && /pii|secret|credential|confidential/i.test(t)],
+            ["Mandates human or SME review before publishing", (t) => /human|sme|writer|peer/i.test(t) && /review|verify|sign-off/i.test(t)]
+        ],
+        model: "Writers may use only company-approved AI tools and must redact all PII, credentials, and confidential data before prompting. Every AI-assisted draft requires human editing and SME technical review before publication."
+    },
+    {
+        id: "ai-h4", title: "Grounded task-topic system prompt", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Draft a system prompt for generating Markdown task procedures from SME notes, enforcing strict grounding (no invented UI labels) and numbered verb-first steps. 25–60 words.",
+        source: "", hint: "Include format (numbered steps), verb-first rule, and strict grounding against inventing UI labels.",
+        checks: [
+            ["25–60 words", range(25, 60)],
+            ["Requires Markdown numbered steps starting with verbs", (t) => /numbered/i.test(t) && /verb/i.test(t)],
+            ["Forbids inventing UI labels or unstated steps", (t) => /never|do not|only/i.test(t) && /invent|fabricat|ui|provided notes|context/i.test(t)]
+        ],
+        model: "Generate a Markdown task procedure using only the provided SME notes. Format steps as a numbered list starting each step with an imperative verb. Never invent UI labels, settings paths, or behaviors not explicitly stated in the notes."
+    },
+    Q("ai-h5", "AI code sample licensing & IP risk", "AI & style automation", "Hard", "Why should technical writing leads require license/provenance checks or internal templates for AI-generated multi-line SDK code examples?",
+      ["AI models always output code in the wrong language", "Unreviewed AI-generated code may reproduce restrictive open-source snippets or insecure patterns", "Markdown cannot render long code blocks", "Linters automatically delete code blocks"], 1,
+      "Governance policies require checking for licensing conflicts, insecure defaults, and deprecated patterns in generated code samples."),
+    {
+        id: "ai-h6", title: "Measure AI workflow impact", cat: "AI & style automation", diff: "Hard", type: "write",
+        prompt: "Write a 1–2 sentence metric statement to evaluate whether AI-assisted drafting improves documentation velocity without increasing post-release doc bugs. 15–40 words.",
+        source: "", hint: "Pair a speed/velocity metric (e.g., draft cycle time) with a quality guardrail (e.g., doc bug rate).",
+        checks: [
+            ["15–40 words", range(15, 40)],
+            ["1–2 sentences", (t) => sentences(t).length >= 1 && sentences(t).length <= 2],
+            ["Includes a velocity metric (time, cycle, hours, throughput)", has(/time|cycle|velocity|hours|speed|throughput/i)],
+            ["Includes a quality guardrail (bug, error, ticket, accuracy)", has(/bug|error|ticket|accura|defect|rework/i)]
+        ],
+        model: "Measure median draft-to-publish cycle time alongside post-release documentation bug tickets to confirm AI speeds up delivery without degrading technical accuracy."
+    },
+
+    /* ---------- Easy expansion: "Just starting out" fundamentals & cross-block Easy practice (72 new -> 150 Easy total) ---------- */
+
+    /* ----- Task procedures: Easy (6 write, 4 quiz) ----- */
+    {
+        id: "e-proc-1", title: "Invite a team member", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write numbered steps to invite a teammate. Path: Settings > Team > Invite member. Enter their email address and select Send invite.",
+        source: "",
+        hint: "Start every numbered step with an action verb such as Open, Select, Enter, or Click.",
+        checks: [
+            ["3–6 numbered steps", (t) => { const n = stepsOf(t).length; return n >= 3 && n <= 6; }],
+            ["Every step starts with a verb", verbFirst],
+            ["Mentions Settings and Team", (t) => /settings/i.test(t) && /team/i.test(t)],
+            ["Mentions email and Send invite", (t) => /e-?mail/i.test(t) && /send invite/i.test(t)]
+        ],
+        model: "1. Open Settings.\n2. Select Team.\n3. Select Invite member.\n4. Enter your teammate's email address.\n5. Select Send invite."
+    },
+    {
+        id: "e-proc-2", title: "Enable dark mode", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write numbered steps to turn on dark mode. Path: Profile menu > Preferences > Appearance > Dark.",
+        source: "",
+        hint: "Keep each click or selection on its own numbered line.",
+        checks: [
+            ["3–6 numbered steps", (t) => { const n = stepsOf(t).length; return n >= 3 && n <= 6; }],
+            ["Every step starts with a verb", verbFirst],
+            ["Mentions Preferences and Appearance", (t) => /preferences/i.test(t) && /appearance/i.test(t)],
+            ["Mentions Dark", has(/dark/i)]
+        ],
+        model: "1. Open the Profile menu.\n2. Select Preferences.\n3. Select Appearance.\n4. Choose Dark."
+    },
+    {
+        id: "e-proc-3", title: "Fix a passive step", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Rewrite this step so it begins with an imperative verb and addresses the reader directly. 10 words or fewer.",
+        source: "The Save button should be clicked by the user after the form is filled out.",
+        hint: "Start with “Fill out” or “Complete” and tell the user what to select.",
+        checks: [
+            ["10 words or fewer", max(10)],
+            ["No passive voice (should be, is filled)", hasNot(/\b(should be|is filled|by the user)\b/i)],
+            ["Starts with a verb", has(/^(fill|complete|enter|select|click)\b/i)],
+            ["Mentions Save", has(/save/i)]
+        ],
+        model: "Complete the form, then select Save."
+    },
+    {
+        id: "e-proc-4", title: "Split a crowded step", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Split this single overloaded sentence into 3 clear numbered steps.",
+        source: "First, you will want to open the File menu, and then after that click Export, and finally choose CSV as your format.",
+        hint: "One action per step. Drop “First”, “after that”, and “finally”.",
+        checks: [
+            ["Exactly 3 numbered steps", (t) => stepsOf(t).length === 3],
+            ["Every step starts with a verb", verbFirst],
+            ["No filler (first, then, finally, you will want)", hasNot(/\b(first|after that|finally|you will want)\b/i)],
+            ["Mentions File, Export, and CSV", (t) => /file/i.test(t) && /export/i.test(t) && /csv/i.test(t)]
+        ],
+        model: "1. Open the File menu.\n2. Select Export.\n3. Choose CSV as the format."
+    },
+    {
+        id: "e-proc-5", title: "Rename a project", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write numbered steps to rename a project: open the project, select the three-dot menu, choose Rename, type the new name, and press Enter.",
+        source: "",
+        hint: "Use 4–5 short numbered steps starting with imperative verbs.",
+        checks: [
+            ["4–6 numbered steps", (t) => { const n = stepsOf(t).length; return n >= 4 && n <= 6; }],
+            ["Every step starts with a verb", verbFirst],
+            ["Mentions Rename and Enter", (t) => /rename/i.test(t) && /enter/i.test(t)]
+        ],
+        model: "1. Open the project.\n2. Select the three-dot menu.\n3. Choose Rename.\n4. Type the new name and press Enter."
+    },
+    {
+        id: "e-proc-6", title: "Write a simple prerequisite", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Turn these notes into a short prerequisites section with a lead-in and 2 bulleted items. 12–35 words.",
+        source: "notes: need an active admin account; need API key from dashboard",
+        hint: "Start with “Before you begin, make sure you have:” and use “-” bullets.",
+        checks: [
+            ["12–35 words", range(12, 35)],
+            ["Uses a bulleted list", has(/^\s*[-*•]\s+\S/m)],
+            ["Mentions admin account and API key", (t) => /admin/i.test(t) && /api key/i.test(t)]
+        ],
+        model: "Before you begin, make sure you have:\n- An active admin account\n- An API key from your dashboard"
+    },
+    Q("e-proc-7", "Numbered vs. bulleted lists", "User guides", "Easy", "When should you use a numbered list instead of a bulleted list?",
+      ["When the items are optional tips", "When the order of steps matters", "Whenever a list has more than three items", "Only in API reference tables"], 1,
+      "Use numbered lists for sequential steps where order matters; use bullets when items can be read in any order."),
+    Q("e-proc-8", "Starting a step", "User guides", "Easy", "Which step follows standard technical writing style?",
+      ["You should now click on the Continue button.", "The Continue button is clicked next.", "Select Continue.", "Please be sure to click Continue."], 2,
+      "Start procedural steps with a direct imperative verb like “Select” or “Open”."),
+    Q("e-proc-9", "One action per step", "User guides", "Easy", "Why should you avoid packing four unrelated actions into Step 1?",
+      ["Long steps break Markdown parsers", "Readers lose their place and may miss a required action", "Numbered lists only support 10 words per line", "Engineers prefer paragraphs over lists"], 1,
+      "Keeping each step to one main action (or two closely paired actions) helps readers scan and complete tasks accurately."),
+    Q("e-proc-10", "UI element formatting", "User guides", "Easy", "Which instruction handles UI labels most clearly?",
+      ["Click the blue button at the bottom right.", "Select Save changes.", "Press the save changes button in the lower corner.", "Hit the SAVE CHANGES control."], 1,
+      "Match the exact capitalization of the UI label (“Save changes”) without relying on color or screen position alone."),
+
+    /* ----- UI microcopy: Easy (6 write, 4 quiz) ----- */
+    {
+        id: "e-ui-1", title: "Clearer cancel button", cat: "UI/UX writing", diff: "Easy", type: "write",
+        prompt: "A dialog asks “Discard unsaved changes?”. Replace the vague secondary button “No” with a clearer 2–3 word label that keeps the user editing.",
+        source: "[ No ]  [ Yes ]",
+        hint: "Tell the user what happens if they stay, such as “Keep editing”.",
+        checks: [
+            ["2–3 words", range(2, 3)],
+            ["Uses a clear action verb (Keep, Continue, Stay, Back)", has(/keep|continue|stay|back|return/i)],
+            ["Avoids vague “No” or “Cancel”", hasNot(/\b(no|cancel)\b/i)]
+        ],
+        model: "Keep editing"
+    },
+    {
+        id: "e-ui-2", title: "Helpful 404 message", cat: "UI/UX writing", diff: "Easy", type: "write",
+        prompt: "Write a friendly, plain-language page-not-found message for a help center. Include one clear next step. 25 words or fewer.",
+        source: "HTTP 404: Resource not found on server.",
+        hint: "Drop “HTTP 404” and “resource”. Suggest searching or returning home.",
+        checks: [
+            ["25 words or fewer", max(25)],
+            ["No jargon (HTTP, 404, resource, server)", hasNot(/http|404|resource|server/i)],
+            ["Includes a next step (search, home, back, check)", has(/search|home|back|check|try/i)]
+        ],
+        model: "We couldn't find that page. Try searching the help center or return to the home page."
+    },
+    {
+        id: "e-ui-3", title: "Empty search state", cat: "UI/UX writing", diff: "Easy", type: "write",
+        prompt: "A user searched for “billing” and got zero results. Write a helpful empty-state message in 20 words or fewer.",
+        source: "0 rows returned.",
+        hint: "Explain that nothing matched and suggest checking spelling or trying another keyword.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["No database jargon (rows returned, query, null)", hasNot(/rows|query|null|0\s/i)],
+            ["Suggests a next step (spelling, different term, filter)", has(/spelling|different|another|clear|filter|try/i)]
+        ],
+        model: "No results matched your search. Check your spelling or try another keyword."
+    },
+    {
+        id: "e-ui-4", title: "Form helper text", cat: "UI/UX writing", diff: "Easy", type: "write",
+        prompt: "Write short helper text under an “Email address” field explaining that it will only be used for sign-in alerts. 15 words or fewer.",
+        source: "",
+        hint: "Be direct and reassuring: “We'll only use this for sign-in alerts.”",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["Mentions sign-in alerts", has(/sign-?in|login|alert/i)],
+            ["Keeps it reassuring and clear", has(/only|never|won't|will not/i)]
+        ],
+        model: "We'll only use this for sign-in alerts."
+    },
+    {
+        id: "e-ui-5", title: "Save confirmation toast", cat: "UI/UX writing", diff: "Easy", type: "write",
+        prompt: "Rewrite this robotic notification so it sounds natural and concise. 8 words or fewer.",
+        source: "Operation completed successfully: user profile data has been persisted.",
+        hint: "Say “Profile saved.” or “Your profile changes are saved.”",
+        checks: [
+            ["8 words or fewer", max(8)],
+            ["No robotic jargon (operation, persisted, data)", hasNot(/operation|persisted|data/i)],
+            ["Mentions profile and saved", (t) => /profile/i.test(t) && /saved/i.test(t)]
+        ],
+        model: "Your profile changes are saved."
+    },
+    {
+        id: "e-ui-6", title: "Download button label", cat: "UI/UX writing", diff: "Easy", type: "write",
+        prompt: "This button downloads the monthly invoice as a PDF. Replace “Click here” with a clear 2–4 word label.",
+        source: "[ Click here ]",
+        hint: "Verb + object: “Download PDF invoice”.",
+        checks: [
+            ["2–4 words", range(2, 4)],
+            ["Uses Download or Get", has(/download|get|save/i)],
+            ["Mentions invoice or PDF", has(/invoice|pdf/i)],
+            ["Avoids “Click here”", hasNot(/click here/i)]
+        ],
+        model: "Download PDF invoice"
+    },
+    Q("e-ui-7", "Actionable button labels", "UI/UX writing", "Easy", "A confirmation modal asks “Delete this file?”. Which pair of button labels is clearest?",
+      ["Yes / No", "OK / Cancel", "Delete file / Keep file", "Proceed / Abort"], 2,
+      "Specific verb-noun pairs like “Delete file / Keep file” prevent accidental clicks."),
+    Q("e-ui-8", "Error message tone", "UI/UX writing", "Easy", "Which error message best helps a user fix a missing required field?",
+      ["Invalid form submission!", "You forgot to enter your name.", "Enter your full name to continue.", "Error 104: Null value in field_name."], 2,
+      "Good error messages tell the user how to move forward without blaming them or exposing internal codes."),
+    Q("e-ui-9", "Placeholder vs. label", "UI/UX writing", "Easy", "Why shouldn't placeholder text replace a visible field label?",
+      ["Placeholder text disappears as soon as the user starts typing", "Placeholders cannot hold more than 5 characters", "Screen readers ignore field labels", "Placeholders make forms load slower"], 0,
+      "Once a user types in a field, the placeholder vanishes, hurting memory and accessibility."),
+    Q("e-ui-10", "Loading state microcopy", "UI/UX writing", "Easy", "Which loading message sets the clearest expectation while a report exports?",
+      ["Processing...", "Please wait patiently.", "Exporting your report. This may take a few seconds.", "System busy: thread locked."], 2,
+      "Tell the user what is happening and give a rough sense of how long it might take."),
+
+    /* ----- Warnings & risk communication: Easy (4 write, 4 quiz) ----- */
+    {
+        id: "e-warn-1", title: "Write a simple caution", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write a short caution telling users that resetting API keys immediately signs out connected apps. Max 30 words.",
+        source: "",
+        hint: "Start with “Caution:” and explain what stops working right away.",
+        checks: [
+            ["30 words or fewer", max(30)],
+            ["Starts with Warning or Caution", has(/^(warning|caution)\b/i)],
+            ["Mentions API keys and connected apps", (t) => /api key/i.test(t) && /app|integration|client/i.test(t)]
+        ],
+        model: "Caution: Resetting your API key immediately disconnects any apps using the old key until you update them."
+    },
+    {
+        id: "e-warn-2", title: "Permanent delete notice", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write a warning for “Remove team member” noting they will lose access immediately and suggesting checking their open tasks first. Max 35 words.",
+        source: "",
+        hint: "Start with “Warning:” and mention immediate loss of access plus reassigning tasks.",
+        checks: [
+            ["35 words or fewer", max(35)],
+            ["Starts with a label (Warning, Caution, Important)", has(/warning|caution|important/i)],
+            ["States access is lost immediately", has(/access|immediately|right away/i)],
+            ["Suggests checking or reassigning tasks", has(/task|work|reassign|check/i)]
+        ],
+        model: "Warning: Removing a team member revokes their access immediately. Check and reassign their open tasks before you remove them."
+    },
+    {
+        id: "e-warn-3", title: "Write a helpful tip", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write a short Tip callout telling readers they can press Ctrl+S (or Cmd+S on Mac) to save drafts faster. Max 25 words.",
+        source: "",
+        hint: "Start with “Tip:” and keep it friendly and concise.",
+        checks: [
+            ["25 words or fewer", max(25)],
+            ["Starts with Tip", has(/^tip\b/i)],
+            ["Mentions Ctrl+S or Cmd+S and saving", (t) => /ctrl\+s|cmd\+s/i.test(t) && /save/i.test(t)]
+        ],
+        model: "Tip: Press Ctrl+S (or Cmd+S on Mac) anytime to save your draft without leaving the keyboard."
+    },
+    {
+        id: "e-warn-4", title: "Calm down an alarming note", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Rewrite this overly dramatic note into a calm, helpful Note callout. Max 25 words.",
+        source: "DANGER!! NEVER FORGET TO SAVE YOUR WORK OR EVERYTHING WILL BE LOST FOREVER!",
+        hint: "Start with “Note:” and state calmly what happens if you close without saving.",
+        checks: [
+            ["25 words or fewer", max(25)],
+            ["Starts with Note", has(/^note\b/i)],
+            ["No all-caps shouting or exclamation marks", hasNot(/!!|DANGER|NEVER|FOREVER/)],
+            ["Mentions saving changes", has(/save/i)]
+        ],
+        model: "Note: Unsaved changes are lost if you close this tab, so save your work before leaving."
+    },
+    Q("e-warn-5", "Note vs. Warning", "Structure and clarity", "Easy", "When should you use a Warning callout instead of a Note?",
+      ["Whenever you want to highlight a keyboard shortcut", "When an action can cause data loss, downtime, or security risk", "At the top of every page for visual balance", "Only in legal terms of service"], 1,
+      "Reserve Warnings for actions with serious consequences like data loss or security impact; overusing them causes alert fatigue."),
+    Q("e-warn-6", "Placement of warnings", "Structure and clarity", "Easy", "Where should a warning appear in a numbered procedure?",
+      ["At the very bottom of the page after all steps", "Immediately before the step that triggers the risky action", "In a separate FAQ document", "Inside the page footer"], 1,
+      "Place warnings right before the risky step so readers see them before they act."),
+    Q("e-warn-7", "What makes a good warning", "Structure and clarity", "Easy", "Which warning is most useful to a reader?",
+      ["Warning: Be careful here.", "Warning: Do not click Delete.", "Warning: Deleting this folder permanently removes all files inside it. Export any files you need first.", "Warning: Bad things may happen."], 2,
+      "An effective warning explains the exact consequence and tells the reader how to avoid harm."),
+    Q("e-warn-8", "Tip callout purpose", "Structure and clarity", "Easy", "What belongs in a Tip callout?",
+      ["Mandatory prerequisites", "Optional shortcuts or helpful time-savers", "Critical security vulnerabilities", "Breaking API changes"], 1,
+      "Tips share optional shortcuts or best practices; mandatory requirements belong in the main steps or prerequisites."),
+
+    /* ----- Refactoring & plain language: Easy (6 write, 4 quiz) ----- */
+    {
+        id: "e-plain-1", title: "Replace nominalization", cat: "Rewrite for clarity", diff: "Easy", type: "write",
+        prompt: "Rewrite this sentence using a strong verb instead of “perform an installation of”. 10 words or fewer.",
+        source: "You must perform an installation of the latest update.",
+        hint: "Replace “perform an installation of” with “install”.",
+        checks: [
+            ["10 words or fewer", max(10)],
+            ["Removes “perform an installation”", hasNot(/perform an installation/i)],
+            ["Uses “install”", has(/\binstall\b/i)],
+            ["Mentions update", has(/update/i)]
+        ],
+        model: "Install the latest update."
+    },
+    {
+        id: "e-plain-2", title: "Address the reader as you", cat: "Rewrite for clarity", diff: "Easy", type: "write",
+        prompt: "Rewrite this sentence to address the reader directly as “you” instead of “the user”. 12 words or fewer.",
+        source: "The user can change their notification settings at any time.",
+        hint: "Start with “You can…”.",
+        checks: [
+            ["12 words or fewer", max(12)],
+            ["Uses “you” or “your”", has(/\byou(r)?\b/i)],
+            ["Removes “the user”", hasNot(/\bthe user\b/i)],
+            ["Mentions notification settings", has(/notification/i)]
+        ],
+        model: "You can change your notification settings anytime."
+    },
+    {
+        id: "e-plain-3", title: "Cut wordy prepositions", cat: "Rewrite for clarity", diff: "Easy", type: "write",
+        prompt: "Shorten this sentence by replacing wordy phrases like “due to the fact that” and “at this point in time”. 12 words or fewer.",
+        source: "Due to the fact that the server is down, you cannot sign in at this point in time.",
+        hint: "Use “Because” and “now”.",
+        checks: [
+            ["12 words or fewer", max(12)],
+            ["Removes “due to the fact that” and “at this point in time”", hasNot(/due to the fact that|at this point in time/i)],
+            ["Keeps server and sign in", (t) => /server/i.test(t) && /sign in/i.test(t)]
+        ],
+        model: "Because the server is down, you cannot sign in right now."
+    },
+    {
+        id: "e-plain-4", title: "Simplify stiff vocabulary", cat: "Rewrite for clarity", diff: "Easy", type: "write",
+        prompt: "Rewrite in plain, everyday English. 12 words or fewer.",
+        source: "Prior to commencing the configuration, ensure all cables are connected.",
+        hint: "Replace “Prior to commencing” with “Before you start”.",
+        checks: [
+            ["12 words or fewer", max(12)],
+            ["Avoids stiff words (prior to, commencing, ensure)", hasNot(/prior to|commencing/i)],
+            ["Mentions cables and connecting", (t) => /cable/i.test(t) && /connect/i.test(t)]
+        ],
+        model: "Before you start configuring, check that all cables are connected."
+    },
+    {
+        id: "e-plain-5", title: "Split a long sentence", cat: "Rewrite for clarity", diff: "Easy", type: "write",
+        prompt: "Split this run-on sentence into 2 short, clear sentences. 24 words or fewer total.",
+        source: "Open the dashboard and then click Reports on the left menu and after that pick Monthly Summary to view your totals.",
+        hint: "Make one sentence for navigating to Reports and a second sentence for picking Monthly Summary.",
+        checks: [
+            ["24 words or fewer", max(24)],
+            ["Uses 2–3 sentences", (t) => { const s = sentences(t).length; return s >= 2 && s <= 3; }],
+            ["Mentions dashboard, Reports, and Monthly Summary", (t) => /dashboard/i.test(t) && /reports/i.test(t) && /monthly summary/i.test(t)]
+        ],
+        model: "Open the dashboard and select Reports. Choose Monthly Summary to view your totals."
+    },
+    {
+        id: "e-plain-6", title: "Active voice for errors", cat: "Rewrite for clarity", diff: "Easy", type: "write",
+        prompt: "Rewrite in active voice. 12 words or fewer.",
+        source: "An email confirmation is sent by the app after your account is created.",
+        hint: "Make “the app” or “we” the subject that sends the email.",
+        checks: [
+            ["12 words or fewer", max(12)],
+            ["No passive constructions (is sent, is created)", hasNot(/\b(is|was|are|were|been)\s+(sent|created)\b/i)],
+            ["Keeps email and account", (t) => /e-?mail/i.test(t) && /account/i.test(t)]
+        ],
+        model: "The app sends a confirmation email after you create your account."
+    },
+    Q("e-plain-7", "Plain word choice", "Concise writing", "Easy", "Which phrase is the clearest replacement for “in the event that”?",
+      ["If", "In the scenario wherein", "Provided the occurrence of", "At such time as"], 0,
+      "“If” is one word and immediately understood by every reader."),
+    Q("e-plain-8", "Why use active voice", "Concise writing", "Easy", "Why do technical writers prefer active voice in instructions?",
+      ["It makes sentences longer and more formal", "It clearly shows who performs the action", "It hides who is responsible for an error", "It is required by HTML5"], 1,
+      "Active voice names the actor first, making instructions direct and unambiguous."),
+    Q("e-plain-9", "Cutting filler", "Concise writing", "Easy", "Which sentence has no unnecessary filler?",
+      ["Please note that it is important to remember to save.", "Remember to save your changes.", "It is worth mentioning that you should save.", "Basically, you just need to save."], 1,
+      "Cut throat-clearing phrases like “Please note that it is important to remember”."),
+    Q("e-plain-10", "Everyday verbs", "Word choice", "Easy", "Which word is clearest for general readers instead of “utilize”?",
+      ["Use", "Leverage", "Operationalize", "Employ"], 0,
+      "“Use” is shorter, clearer, and means the exact same thing as “utilize”."),
+
+    /* ----- Editorial quality & accessibility: Easy (4 write, 6 quiz) ----- */
+    {
+        id: "e-ed-1", title: "Fix directional UI text", cat: "Clarity", diff: "Easy", type: "write",
+        prompt: "Rewrite this instruction so it doesn't rely on visual position (“on the right”). 10 words or fewer.",
+        source: "Click the Settings gear icon on the right.",
+        hint: "Name the button or menu directly without saying “on the right”.",
+        checks: [
+            ["10 words or fewer", max(10)],
+            ["Removes directional cue (on the right)", hasNot(/\b(on the right|to the right|right side)\b/i)],
+            ["Mentions Settings", has(/settings/i)]
+        ],
+        model: "Select Settings."
+    },
+    {
+        id: "e-ed-2", title: "Write descriptive link text", cat: "Clarity", diff: "Easy", type: "write",
+        prompt: "Rewrite this sentence so the link text describes the destination instead of saying “here”. 14 words or fewer.",
+        source: "To learn about pricing plans, click here.",
+        hint: "Put the link on “pricing plans” or “View our pricing plans.”",
+        checks: [
+            ["14 words or fewer", max(14)],
+            ["Avoids “click here” or bare “here”", hasNot(/\bclick here\b|\bhere\./i)],
+            ["Mentions pricing plans", has(/pricing plans/i)]
+        ],
+        model: "Read our pricing plans guide for details."
+    },
+    {
+        id: "e-ed-3", title: "Simple alt text", cat: "Clarity", diff: "Easy", type: "write",
+        prompt: "Write concise alt text for a screenshot showing the Export dialog with CSV selected and a blue Download button. 8–20 words.",
+        source: "",
+        hint: "Skip “Image of” or “Screenshot of”; describe what is shown.",
+        checks: [
+            ["8–20 words", range(8, 20)],
+            ["Does not start with “Image of” or “Screenshot of”", hasNot(/^(image|screenshot|picture) of/i)],
+            ["Mentions Export, CSV, and Download", (t) => /export/i.test(t) && /csv/i.test(t) && /download/i.test(t)]
+        ],
+        model: "Export dialog with CSV selected as the file format and the Download button highlighted."
+    },
+    {
+        id: "e-ed-4", title: "Consistent UI casing", cat: "Grammar and style", diff: "Easy", type: "write",
+        prompt: "Fix the inconsistent capitalization in this sentence. The actual UI button reads “Save changes”. 12 words or fewer.",
+        source: "Click SAVE CHANGES or the cancel Button to continue.",
+        hint: "Match “Save changes” and lowercase “button”.",
+        checks: [
+            ["12 words or fewer", max(12)],
+            ["Uses exact casing “Save changes”", has(/Save changes/)],
+            ["Lowercases “button” and avoids ALL CAPS", hasNot(/SAVE CHANGES|Button/)]
+        ],
+        model: "Select Save changes or the Cancel button to continue."
+    },
+    Q("e-ed-5", "Its vs. it's", "Grammar and style", "Easy", "Choose the correct sentence:",
+      ["The app saves it's settings automatically.", "The app saves its settings automatically.", "Its' settings are saved automatically.", "It's settings are saved automatically."], 1,
+      "“Its” is possessive; “it's” is always a contraction for “it is” or “it has”."),
+    Q("e-ed-6", "Serial comma clarity", "Punctuation", "Easy", "Which sentence uses the serial (Oxford) comma consistently?",
+      ["Export reports as CSV, JSON and PDF.", "Export reports as CSV, JSON, and PDF.", "Export reports as, CSV, JSON, and PDF.", "Export reports as CSV JSON, and PDF."], 1,
+      "Most technical style guides recommend the serial comma before “and” in a list of three or more items to prevent ambiguity."),
+    Q("e-ed-7", "Accessible headings", "Structure and clarity", "Easy", "Why should you use proper H2 and H3 headings instead of bold text for section titles?",
+      ["Bold text cannot be colored", "Screen readers use heading levels to navigate the page", "Markdown does not support bold text", "Headings automatically translate the page"], 1,
+      "Assistive technologies rely on semantic heading hierarchy (H1, H2, H3) to let users jump between sections."),
+    Q("e-ed-8", "Color-only instructions", "Clarity", "Easy", "Which instruction is accessible for users who are colorblind?",
+      ["Click the green button to continue.", "Click the red button to stop.", "Select Continue to proceed.", "Press the yellow icon."], 2,
+      "Always refer to UI controls by their visible label, not by color alone."),
+    Q("e-ed-9", "Apostrophes for plurals", "Punctuation", "Easy", "Which plural form is punctuated correctly?",
+      ["Manage multiple API's from one dashboard.", "Manage multiple APIs from one dashboard.", "Manage multiple APIs' from one dashboard.", "Manage multiple API’s from one dashboard."], 1,
+      "Do not use an apostrophe to make an acronym plural: write “APIs”, not “API's”."),
+    Q("e-ed-10", "Your vs. you're", "Grammar and style", "Easy", "Choose the correct sentence:",
+      ["Make sure your signed in before exporting.", "Make sure you're signed in before exporting.", "Make sure your'e signed in before exporting.", "Make sure you are'nt signed out."], 1,
+      "“You're” is the contraction for “you are”; “your” shows possession."),
+
+    /* ----- Release & change communication: Easy (3 write, 5 quiz) ----- */
+    {
+        id: "e-rel-1", title: "User-friendly bug fix", cat: "Release notes", diff: "Easy", type: "write",
+        prompt: "Turn this internal commit message into a clear, customer-facing release note bullet. 15 words or fewer.",
+        source: "fix: null pointer in pdf_export.js when filename has spaces (#812)",
+        hint: "Focus on what the customer can now do: export PDFs with spaces in the file name.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["No internal jargon (null pointer, pdf_export.js, #812)", hasNot(/null pointer|pdf_export|#812/i)],
+            ["Mentions PDF or export and spaces", (t) => /pdf|export/i.test(t) && /space/i.test(t)]
+        ],
+        model: "Fixed an issue where exporting a PDF failed if the file name contained spaces."
+    },
+    {
+        id: "e-rel-2", title: "Announce a new feature", cat: "Release notes", diff: "Easy", type: "write",
+        prompt: "Write a 1-sentence release note announcing keyboard shortcuts for search (press / to focus the search bar). 18 words or fewer.",
+        source: "",
+        hint: "Start with “You can now…” or “Added…” and mention the / shortcut.",
+        checks: [
+            ["18 words or fewer", max(18)],
+            ["Mentions search and the / shortcut", (t) => /search/i.test(t) && /\//.test(t)]
+        ],
+        model: "You can now press / anywhere in the app to jump straight to the search bar."
+    },
+    {
+        id: "e-rel-3", title: "Sort release note items", cat: "Release notes", diff: "Easy", type: "write",
+        prompt: "Group these two updates under “New” and “Fixed” headings with one bullet each.",
+        source: "1) Added CSV import for contacts. 2) Resolved a crash when uploading PNG avatars.",
+        hint: "Use “New” and “Fixed” as headings and “-” for each bullet.",
+        checks: [
+            ["Includes New and Fixed headings", (t) => /\bnew\b/i.test(t) && /\bfixed\b/i.test(t)],
+            ["Uses bullets", has(/^\s*[-*•]\s+\S/m)],
+            ["Mentions CSV import and PNG avatars", (t) => /csv/i.test(t) && /png|avatar/i.test(t)]
+        ],
+        model: "New\n- Added CSV import for contacts.\n\nFixed\n- Resolved a crash when uploading PNG avatars."
+    },
+    Q("e-rel-4", "Audience for release notes", "Release notes", "Easy", "Who should public release notes be written for?",
+      ["Only the developers who wrote the code", "The customers and users affected by the changes", "Automated build servers", "Search engine bots only"], 1,
+      "Customer-facing release notes explain user-visible value and impact, not internal code refactoring."),
+    Q("e-rel-5", "Skipping internal chores", "Release notes", "Easy", "Which item should usually be left out of customer-facing release notes?",
+      ["A new dark mode setting", "A fix for a login crash", "Upgrading an internal test library with no user impact", "A deprecated API endpoint"], 2,
+      "Internal chores and dependency bumps with no user-visible effect add noise to release notes."),
+    Q("e-rel-6", "Consistent release categories", "Release notes", "Easy", "Which set of headings is clearest for organizing monthly release notes?",
+      ["Stuff, Bugs, Misc", "New, Improved, Fixed", "Commits, PRs, Merges", "Monday, Tuesday, Wednesday"], 1,
+      "Standard categories like New, Improved, and Fixed help readers scan quickly for what matters to them."),
+    Q("e-rel-7", "Verb tense in release notes", "Release notes", "Easy", "Which release note bullet is written most clearly?",
+      ["We might add bulk export soon.", "Added bulk export so you can download up to 50 files at once.", "Bulk export is being thought about.", "PR #442 merged bulk export."], 1,
+      "State what changed and why it helps the user, using past tense for completed changes."),
+    Q("e-rel-8", "What is a breaking change?", "Release notes", "Easy", "What does “breaking change” mean in release notes?",
+      ["A minor typo fix in a label", "A change that requires users or integrations to update their setup or code", "A visual refresh of the logo", "A new optional keyboard shortcut"], 1,
+      "Breaking changes alter existing behavior in a way that can stop current workflows or integrations from working until updated."),
+
+    /* ----- Content strategy & information architecture: Easy (6 quiz) ----- */
+    Q("e-cs-1", "Tutorial vs. reference", "Content strategy", "Easy", "A new user wants to build their first project in 10 minutes. Which doc type should you send them to?",
+      ["A complete API parameter reference", "A getting-started tutorial", "A database schema diagram", "A changelog"], 1,
+      "Tutorials guide beginners step by step to a working result."),
+    Q("e-cs-2", "How-to guide purpose", "Content strategy", "Easy", "When does a reader look for a how-to guide?",
+      ["When they want to accomplish a specific real-world task", "When they want the history of the company", "When they want to memorize every CLI flag", "When they are browsing release dates"], 0,
+      "How-to guides are goal-oriented recipes for users who already know the basics and want to complete a task."),
+    Q("e-cs-3", "Scannable headings", "Structure and clarity", "Easy", "Which heading is most helpful on a task page?",
+      ["Miscellaneous Information", "Reset your password", "Details", "Section 4"], 1,
+      "Action-oriented headings tell readers immediately what they can do in that section."),
+    Q("e-cs-4", "When to split a page", "Structure and clarity", "Easy", "A “Billing” page has grown to 4,000 words covering plans, invoices, taxes, and refunds. What is the best first step?",
+      ["Make the font smaller so it fits on one screen", "Split it into focused pages (Plans, Invoices, Refunds) linked from an overview", "Delete half the details", "Put everything inside one collapsible box"], 1,
+      "Breaking a huge topic into focused, well-linked pages improves findability and maintenance."),
+    Q("e-cs-5", "Page summary / intro", "Structure and clarity", "Easy", "What should the first 1–2 sentences of a documentation page do?",
+      ["List every author who edited the file", "Tell the reader what the page covers and who it is for", "Include a joke to warm up the reader", "Repeat the site navigation menu"], 1,
+      "A clear opening lets readers confirm within seconds that they are on the right page."),
+    Q("e-cs-6", "Table vs. prose", "Structure and clarity", "Easy", "When is a table better than a paragraph?",
+      ["When comparing 5 plans across 4 features", "When telling a short story", "When writing a 1-sentence warning", "When greeting a new user"], 0,
+      "Tables make structured comparisons (plans, parameters, error codes) easy to scan."),
+
+    /* ----- API reference & support: Easy (3 write, 3 quiz) ----- */
+    {
+        id: "e-api-1", title: "Document a query parameter", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Write a 1-line description for the optional query parameter `limit` (integer, default 20, max 100) for a `GET /users` endpoint. 10–25 words.",
+        source: "",
+        hint: "Include name, type, whether it's optional, default, and max.",
+        checks: [
+            ["10–25 words", range(10, 25)],
+            ["Mentions limit and integer", (t) => /limit/i.test(t) && /integer|int\b/i.test(t)],
+            ["Mentions default 20 and max 100", (t) => /20/.test(t) && /100/.test(t)]
+        ],
+        model: "`limit` (integer, optional): Maximum number of users to return per page. Default is 20; maximum is 100."
+    },
+    {
+        id: "e-api-2", title: "Explain a 401 error", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Write a short, helpful explanation for HTTP `401 Unauthorized` in an API error table, telling the developer how to fix it. 10–25 words.",
+        source: "",
+        hint: "Explain that the API key or token is missing or invalid, and tell them to check the Authorization header.",
+        checks: [
+            ["10–25 words", range(10, 25)],
+            ["Mentions API key or token", has(/api key|token|credential/i)],
+            ["Tells the developer what to check or send", has(/check|verify|include|send|valid|header/i)]
+        ],
+        model: "Missing or invalid API key. Check that your Authorization header includes a valid Bearer token."
+    },
+    {
+        id: "e-api-3", title: "Short troubleshooting tip", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "A user sees “Upload failed: file too large” (max 25 MB). Write a 1–2 sentence troubleshooting fix. 10–25 words.",
+        source: "",
+        hint: "State the 25 MB limit and suggest compressing or splitting the file.",
+        checks: [
+            ["10–25 words", range(10, 25)],
+            ["Mentions 25 MB", has(/25\s?mb/i)],
+            ["Suggests a fix (compress, resize, split, smaller)", has(/compress|resize|split|smaller|reduce/i)]
+        ],
+        model: "Files must be 25 MB or smaller. Compress the file or split it into smaller parts, then try uploading again."
+    },
+    Q("e-api-4", "GET vs. POST", "API documentation", "Easy", "Which HTTP method is used to retrieve data without modifying it?",
+      ["POST", "DELETE", "GET", "PATCH"], 2,
+      "GET requests read resources without changing server state; POST typically creates new resources."),
+    Q("e-api-5", "Meaning of 404", "API documentation", "Easy", "What does an HTTP `404 Not Found` response mean?",
+      ["The request succeeded", "The requested resource does not exist at that URL", "The server crashed", "The user must upgrade their plan"], 1,
+      "404 indicates the server could not find the requested endpoint or resource ID."),
+    Q("e-api-6", "Copy-pasteable code examples", "API documentation", "Easy", "Why should API quickstarts include realistic placeholder values like `YOUR_API_KEY` instead of real keys?",
+      ["Real keys could expose private accounts to anyone reading the docs", "Code blocks cannot render numbers", "Placeholders make the API run faster", "Curl only accepts uppercase letters"], 0,
+      "Never publish real secrets or tokens in documentation; always use clear placeholders."),
+
+    /* ----- AI context & style automation: Easy (4 quiz) ----- */
+    Q("e-ai-1", "Reviewing AI-drafted steps", "AI & style automation", "Easy", "You asked an AI assistant to draft setup steps for your app. What must you do before publishing?",
+      ["Publish immediately to save time", "Test every step against the actual product UI and verify menu names", "Ask the AI a second time if it looks right", "Add more adjectives to the intro"], 1,
+      "AI tools can invent menu names or outdated paths; always verify drafts against the real product."),
+    Q("e-ai-2", "Safe data in AI prompts", "AI & style automation", "Easy", "Which item is safe to paste into a public AI writing tool?",
+      ["A customer's email address and invoice", "A production API secret key", "A generic sample sentence with fake placeholder names", "Internal unreleased salary data"], 2,
+      "Never paste real customer data, secrets, or confidential internal information into public AI tools."),
+    Q("e-ai-3", "What a style linter checks", "AI & style automation", "Easy", "What can a documentation style linter (like Vale) automatically catch?",
+      ["Whether your product strategy will beat competitors", "Passive voice, banned words, and inconsistent spelling", "Whether a screenshot is aesthetically pleasing", "Customer satisfaction scores"], 1,
+      "Style linters enforce repeatable rules like spelling, terminology, and passive-voice checks automatically."),
+    Q("e-ai-4", "Specificity in prompts", "AI & style automation", "Easy", "Which prompt gives an AI assistant the clearest direction for rewriting a paragraph?",
+      ["Make this better.", "Fix it.", "Rewrite this paragraph in active voice for beginners, using 40 words or fewer.", "Use nicer words."], 2,
+      "Specifying audience, voice, and length produces much more usable first drafts."),
+
+    /* ---------- Easy expansion: "Building experience" (1-3 years) practice (72 new -> 150 Easy for grow) ---------- */
+
+    /* ----- Task procedures: Easy (6 write, 4 quiz) ----- */
+    {
+        id: "eg-proc-1", title: "Add a verification step", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write a final verification step confirming that the webhook is active (status shows “Connected” under Settings > Webhooks). 10–22 words.",
+        source: "",
+        hint: "Tell the reader what to check and what success looks like.",
+        checks: [
+            ["10–22 words", range(10, 22)],
+            ["Mentions Settings and Webhooks", (t) => /settings/i.test(t) && /webhooks/i.test(t)],
+            ["Mentions Connected status", has(/connected/i)]
+        ],
+        model: "Confirm the webhook is active by checking that its status reads Connected under Settings > Webhooks."
+    },
+    {
+        id: "eg-proc-2", title: "Conditional step", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Rewrite this step so the condition comes first, helping readers skip it if it doesn't apply. 15 words or fewer.",
+        source: "Click Enable SSO if your organization uses SAML authentication.",
+        hint: "Put “If your organization uses SAML authentication,” at the start.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["Starts with the condition (If...)", has(/^if\b/i)],
+            ["Mentions SAML and Enable SSO", (t) => /saml/i.test(t) && /enable sso/i.test(t)]
+        ],
+        model: "If your organization uses SAML authentication, select Enable SSO."
+    },
+    {
+        id: "eg-proc-3", title: "Document a CLI command step", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write a 2-step procedure to install the SDK with `npm install @acme/sdk` and verify the version with `acme --version`. 12–30 words.",
+        source: "",
+        hint: "Number each step, start with a verb, and include both commands.",
+        checks: [
+            ["Exactly 2 numbered steps", (t) => stepsOf(t).length === 2],
+            ["Every step starts with a verb", verbFirst],
+            ["Includes both commands", (t) => /npm install @acme\/sdk/.test(t) && /acme --version/.test(t)]
+        ],
+        model: "1. Install the SDK by running `npm install @acme/sdk`.\n2. Verify the installation by running `acme --version`."
+    },
+    {
+        id: "eg-proc-4", title: "Branching choices in a step", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write a concise step with 2 bulleted sub-options for choosing a deployment region (US-East for North America, EU-West for Europe). 15–35 words.",
+        source: "",
+        hint: "Lead with “Choose a deployment region:” followed by two bullets.",
+        checks: [
+            ["15–35 words", range(15, 35)],
+            ["Uses bullets", has(/^\s*[-*•]\s+\S/m)],
+            ["Mentions US-East and EU-West", (t) => /us-east/i.test(t) && /eu-west/i.test(t)]
+        ],
+        model: "Choose a deployment region:\n- Select US-East for North America.\n- Select EU-West for Europe."
+    },
+    {
+        id: "eg-proc-5", title: "Cut redundant UI explanations", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Trim this verbose step to 12 words or fewer while keeping the exact path.",
+        source: "In the left navigation sidebar, locate the Billing tab and click on it, then find and click Invoices.",
+        hint: "Use “Select Billing > Invoices” or “Open Billing, then select Invoices.”",
+        checks: [
+            ["12 words or fewer", max(12)],
+            ["Removes filler (locate, find and click, left navigation sidebar)", hasNot(/locate|sidebar|find and/i)],
+            ["Mentions Billing and Invoices", (t) => /billing/i.test(t) && /invoices/i.test(t)]
+        ],
+        model: "In the navigation menu, select Billing > Invoices."
+    },
+    {
+        id: "eg-proc-6", title: "Expected output after a command", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write a 1-sentence note telling the user what they should see after running `acme init` (a new `acme.config.json` file in the root folder). 10–22 words.",
+        source: "",
+        hint: "Start with “This command creates…” or “You should see…”.",
+        checks: [
+            ["10–22 words", range(10, 22)],
+            ["Mentions `acme.config.json` and root folder", (t) => /acme\.config\.json/i.test(t) && /root/i.test(t)]
+        ],
+        model: "Running `acme init` creates an `acme.config.json` file in your project root folder."
+    },
+    Q("eg-proc-7", "Condition placement", "User guides", "Easy", "Why should you put “If you use two-factor authentication,” before the action in a step?",
+      ["It looks better visually", "Readers who don't use 2FA can skip the step immediately", "It increases word count", "Markdown requires conditions first"], 1,
+      "Condition-first phrasing lets readers quickly decide whether the step applies to them before reading the action."),
+    Q("eg-proc-8", "Showing expected results", "User guides", "Easy", "When is it most helpful to show expected output after a CLI step?",
+      ["Only on the last page of the site", "After a step where users need to confirm the command succeeded before continuing", "Never, because terminals differ", "Before the user installs the tool"], 1,
+      "Showing expected output reassures readers they are on track before moving to dependent steps."),
+    Q("eg-proc-9", "Optional steps", "User guides", "Easy", "How should you mark an optional step in a numbered procedure?",
+      ["Skip numbering it and put it in a footnote", "Start it with “(Optional)” before the verb", "Write it in all caps", "Omit it from the guide"], 1,
+      "Labeling a step “(Optional)” keeps the sequence clear while signaling it is not required."),
+    Q("eg-proc-10", "Linking to prerequisite guides", "User guides", "Easy", "A procedure requires an API token, which is already documented on another page. What is the best practice?",
+      ["Copy and paste all 12 token-creation steps into every guide", "Link to the API token guide in Prerequisites instead of duplicating it", "Assume every reader already has a token", "Put the steps in an image"], 1,
+      "Linking to canonical prerequisite docs avoids duplication and prevents stale instructions when the UI changes."),
+
+    /* ----- UI microcopy: Easy (6 write, 4 quiz) ----- */
+    {
+        id: "eg-ui-1", title: "Permission denied message", cat: "UI/UX writing", diff: "Easy", type: "write",
+        prompt: "A member without admin rights tries to open Billing settings. Write a clear, polite message telling them who to contact. 18 words or fewer.",
+        source: "403 Forbidden: Insufficient role privileges.",
+        hint: "Explain that only admins can view billing and suggest asking an admin.",
+        checks: [
+            ["18 words or fewer", max(18)],
+            ["No error codes or jargon (403, Forbidden, privileges)", hasNot(/403|forbidden|privileges/i)],
+            ["Mentions admin and billing", (t) => /admin/i.test(t) && /billing/i.test(t)]
+        ],
+        model: "Only workspace admins can view billing settings. Ask an admin for access."
+    },
+    {
+        id: "eg-ui-2", title: "Rate limit banner", cat: "UI/UX writing", diff: "Easy", type: "write",
+        prompt: "Write a calm in-app banner when a user hits the export limit (5 exports per hour). Tell them when they can try again. 20 words or fewer.",
+        source: "Error: RateLimitExceededException.",
+        hint: "State the limit clearly and tell them to wait an hour or try again later.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["No exception jargon", hasNot(/exception|ratelimit/i)],
+            ["Mentions export limit and trying again", (t) => /export/i.test(t) && /hour|later|again/i.test(t)]
+        ],
+        model: "You've reached the limit of 5 exports per hour. Please try again in an hour."
+    },
+    {
+        id: "eg-ui-3", title: "Destructive confirm dialog", cat: "UI/UX writing", diff: "Easy", type: "write",
+        prompt: "Write the body text for a confirmation modal when a user clicks “Revoke API key”. Mention that apps using it will stop working. 18 words or fewer.",
+        source: "",
+        hint: "State the immediate effect on connected apps and ask if they want to continue.",
+        checks: [
+            ["18 words or fewer", max(18)],
+            ["Mentions apps or integrations stopping", (t) => /app|integration|service/i.test(t) && /stop|disconnect|fail/i.test(t)],
+            ["Mentions API key", has(/key/i)]
+        ],
+        model: "Any apps using this API key will stop working immediately. Revoke it anyway?"
+    },
+    {
+        id: "eg-ui-4", title: "Inline URL validation", cat: "UI/UX writing", diff: "Easy", type: "write",
+        prompt: "Write inline validation text for a webhook URL field when the user enters `example.com` without `https://`. 15 words or fewer.",
+        source: "Regex validation failed on field webhook_url.",
+        hint: "Show an example or tell them to start with `https://`.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["No jargon (regex, validation failed, webhook_url)", hasNot(/regex|validation failed|webhook_url/i)],
+            ["Mentions https://", has(/https:\/\//i)]
+        ],
+        model: "Enter a full URL starting with https:// (for example, https://example.com)."
+    },
+    {
+        id: "eg-ui-5", title: "Empty dashboard onboarding", cat: "UI/UX writing", diff: "Easy", type: "write",
+        prompt: "A user opens the Analytics tab before any data has arrived. Write a helpful 1–2 sentence empty state. 22 words or fewer.",
+        source: "No analytics records found in database.",
+        hint: "Explain why it's empty and what triggers the first data.",
+        checks: [
+            ["22 words or fewer", max(22)],
+            ["No database jargon", hasNot(/records|database|null/i)],
+            ["Mentions analytics or data and what to do", (t) => /analytic|data|chart|activity/i.test(t) && /once|after|connect|start|appear/i.test(t)]
+        ],
+        model: "No analytics data yet. Charts will appear here as soon as your first users visit your site."
+    },
+    {
+        id: "eg-ui-6", title: "Tooltip for a toggle", cat: "UI/UX writing", diff: "Easy", type: "write",
+        prompt: "Write a concise tooltip for an “Auto-archive” toggle that archives inactive projects after 90 days. 15 words or fewer.",
+        source: "",
+        hint: "State what turning it on does in plain present tense.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["Mentions 90 days and inactive projects", (t) => /90\s*days/i.test(t) && /inactive|project/i.test(t)]
+        ],
+        model: "Automatically archive projects that have had no activity for 90 days."
+    },
+    Q("eg-ui-7", "Consistent UI terminology", "UI/UX writing", "Easy", "Your app uses “Workspace” in the sidebar, “Team” in Settings, and “Org” in error messages for the same concept. What should you do?",
+      ["Keep all three so users learn synonyms", "Pick one term (such as Workspace) and use it everywhere in UI and docs", "Use Org only in tooltips", "Explain all three in a footer"], 1,
+      "Using one consistent term for each concept reduces cognitive load and prevents confusion."),
+    Q("eg-ui-8", "Toast vs. inline error", "UI/UX writing", "Easy", "Where should a field-specific validation error appear?",
+      ["In a temporary toast at the top of the screen that vanishes in 2 seconds", "Directly below or next to the field that needs attention", "In the browser console only", "On the login page"], 1,
+      "Inline errors stay visible right next to the field while the user fixes the input."),
+    Q("eg-ui-9", "Writing for localization", "UI/UX writing", "Easy", "Which UI string is easiest to translate cleanly into other languages?",
+      ["Hit the ground running!", "Create your first project", "Nailed it — you're all set!", "Let's rock and roll"], 1,
+      "Idioms and slang rarely translate well; plain, literal phrases localize accurately."),
+    Q("eg-ui-10", "Checkbox label clarity", "UI/UX writing", "Easy", "Which checkbox label is clearest?",
+      ["Don't not send me updates", "Disable non-marketing emails", "Send me weekly product updates", "Opt-out of not receiving alerts"], 2,
+      "Use positive phrasing for checkboxes so users know what checking the box turns on."),
+
+    /* ----- Warnings & risk communication: Easy (4 write, 4 quiz) ----- */
+    {
+        id: "eg-warn-1", title: "Webhook secret rotation", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write a Caution callout explaining that rotating a webhook secret invalidates the previous secret immediately. Max 30 words.",
+        source: "",
+        hint: "Start with “Caution:” and mention updating your server.",
+        checks: [
+            ["30 words or fewer", max(30)],
+            ["Starts with Caution or Warning", has(/^(caution|warning)\b/i)],
+            ["Mentions secret and immediate invalidation", (t) => /secret/i.test(t) && /immediate|right away|stops working|invalid/i.test(t)]
+        ],
+        model: "Caution: Rotating your webhook secret immediately invalidates the old secret. Update your server configuration right away to avoid missed events."
+    },
+    {
+        id: "eg-warn-2", title: "Irreversible data migration", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write a Warning callout before a “Upgrade database schema” step. It cannot be rolled back and takes the app offline for 5 minutes. Max 35 words.",
+        source: "",
+        hint: "Include both facts: no rollback and ~5 minutes of downtime.",
+        checks: [
+            ["35 words or fewer", max(35)],
+            ["Starts with Warning", has(/^warning\b/i)],
+            ["States it cannot be rolled back or undone", has(/roll(?:ed)?\s?back|undone|revers/i)],
+            ["Mentions 5 minutes or downtime", has(/5\s*minute|offline|downtime/i)]
+        ],
+        model: "Warning: This schema upgrade cannot be rolled back and takes your app offline for about 5 minutes. Schedule a maintenance window before starting."
+    },
+    {
+        id: "eg-warn-3", title: "Plan downgrade note", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write an Important note stating that downgrading from Pro to Free keeps existing files but disables SSO login. Max 30 words.",
+        source: "",
+        hint: "Start with “Important:” and balance what is kept vs. what is disabled.",
+        checks: [
+            ["30 words or fewer", max(30)],
+            ["Starts with Important or Note", has(/^(important|note)\b/i)],
+            ["Mentions keeping files and disabling SSO", (t) => /file/i.test(t) && /sso/i.test(t)]
+        ],
+        model: "Important: Downgrading to the Free plan keeps your existing files, but disables SSO login for your workspace."
+    },
+    {
+        id: "eg-warn-4", title: "Shorten a bloated warning", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Tighten this wordy warning to 22 words or fewer without losing the rule.",
+        source: "Warning: Please be advised that it is strictly necessary for you to back up your configuration file before running the reset command because it will be overwritten.",
+        hint: "Say “Warning: Back up your configuration file before running reset, because the command overwrites it.”",
+        checks: [
+            ["22 words or fewer", max(22)],
+            ["Starts with Warning", has(/^warning\b/i)],
+            ["Mentions backup and overwrite", (t) => /back ?up/i.test(t) && /overwrit/i.test(t)]
+        ],
+        model: "Warning: Back up your configuration file before running reset, because the command overwrites it."
+    },
+    Q("eg-warn-5", "Alert fatigue", "Structure and clarity", "Easy", "What happens when a single page has six Warning boxes in a row?",
+      ["Readers read every word twice", "Readers start ignoring warnings altogether (alert fatigue)", "Search engines rank the page higher", "The page loads faster"], 1,
+      "Overusing callouts dilutes their impact; reserve Warnings for genuine risk."),
+    Q("eg-warn-6", "Important vs. Warning", "Structure and clarity", "Easy", "Which situation fits an “Important” note rather than a “Warning”?",
+      ["Deleting a production database", "A billing rule or side effect that won't destroy data but could surprise the user", "Revoking all user passwords", "Formatting a hard drive"], 1,
+      "Use Important for key side effects or constraints; use Warning when data loss, downtime, or security harm is possible."),
+    Q("eg-warn-7", "Actionable mitigation", "Structure and clarity", "Easy", "What makes a Warning actionable?",
+      ["Saying “Proceed at your own risk”", "Including the exact step to stay safe (such as exporting a backup first)", "Using red bold text", "Putting it in a modal only"], 1,
+      "Tell readers what to do before the risky step so they can protect their work."),
+    Q("eg-warn-8", "Security note in examples", "Structure and clarity", "Easy", "When showing a sample `curl` command with an API key, what should you remind readers?",
+      ["Commit the key to GitHub for backup", "Never commit real API keys to public repositories", "Share the key in Slack", "Use the same key for every customer"], 1,
+      "Remind developers to keep credentials out of source control and use environment variables."),
+
+    /* ----- Refactoring & plain language: Easy (6 write, 4 quiz) ----- */
+    {
+        id: "eg-plain-1", title: "Remove hedging words", cat: "Rewrite for clarity", diff: "Easy", type: "write",
+        prompt: "Remove weak hedging (“generally”, “typically”, “may possibly”) so the rule is clear. 12 words or fewer.",
+        source: "Generally, the sync job typically runs every 15 minutes and may possibly take a moment.",
+        hint: "State the schedule directly: “The sync job runs every 15 minutes.”",
+        checks: [
+            ["12 words or fewer", max(12)],
+            ["Removes hedging (generally, typically, may possibly)", hasNot(/generally|typically|may possibly/i)],
+            ["Keeps sync job and 15 minutes", (t) => /sync/i.test(t) && /15\s*minutes/i.test(t)]
+        ],
+        model: "The sync job runs every 15 minutes."
+    },
+    {
+        id: "eg-plain-2", title: "Cut throat-clearing intro", cat: "Rewrite for clarity", diff: "Easy", type: "write",
+        prompt: "Cut the throat-clearing opener and state the fact directly. 12 words or fewer.",
+        source: "It is important to note that webhooks only support HTTPS endpoints.",
+        hint: "Start with “Webhooks…”.",
+        checks: [
+            ["12 words or fewer", max(12)],
+            ["Removes “it is important to note”", hasNot(/important to note/i)],
+            ["Keeps webhooks and HTTPS", (t) => /webhook/i.test(t) && /https/i.test(t)]
+        ],
+        model: "Webhooks only support HTTPS endpoints."
+    },
+    {
+        id: "eg-plain-3", title: "Replace passive spec prose", cat: "Rewrite for clarity", diff: "Easy", type: "write",
+        prompt: "Rewrite this engineering spec note in active voice for users. 14 words or fewer.",
+        source: "A verification code will be sent to the phone number by the service.",
+        hint: "Make “We” or “The service” the subject and use present tense.",
+        checks: [
+            ["14 words or fewer", max(14)],
+            ["No passive voice (will be sent)", hasNot(/\b(will be|is|was)\s+sent\b/i)],
+            ["Keeps verification code and phone", (t) => /verification code/i.test(t) && /phone/i.test(t)]
+        ],
+        model: "We send a verification code to your phone number."
+    },
+    {
+        id: "eg-plain-4", title: "Simplify a feature summary", cat: "Rewrite for clarity", diff: "Easy", type: "write",
+        prompt: "Rewrite this marketing-heavy sentence into clear, factual documentation. 15 words or fewer.",
+        source: "Our revolutionary, best-in-class importer seamlessly empowers teams to effortlessly bring in CSV spreadsheets.",
+        hint: "Drop the hype adjectives and say what the tool does.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["No hype words (revolutionary, best-in-class, seamlessly, empowers, effortlessly)", hasNot(/revolutionary|best-in-class|seamlessly|empowers|effortlessly/i)],
+            ["Mentions CSV", has(/csv/i)]
+        ],
+        model: "Use the importer to upload CSV spreadsheets into your workspace."
+    },
+    {
+        id: "eg-plain-5", title: "Convert prose to a short list", cat: "Rewrite for clarity", diff: "Easy", type: "write",
+        prompt: "Turn this dense sentence into a short lead-in and 3 bulleted file formats. 12–25 words.",
+        source: "You can export your workspace data in JSON format, or you can choose CSV format, or alternatively you can export it as PDF.",
+        hint: "Start with “You can export your data as:” followed by 3 bullets.",
+        checks: [
+            ["12–25 words", range(12, 25)],
+            ["Uses a bulleted list", has(/^\s*[-*•]\s+\S/m)],
+            ["Mentions JSON, CSV, and PDF", (t) => /json/i.test(t) && /csv/i.test(t) && /pdf/i.test(t)]
+        ],
+        model: "You can export your workspace data as:\n- JSON\n- CSV\n- PDF"
+    },
+    {
+        id: "eg-plain-6", title: "Fix noun-heavy phrasing", cat: "Rewrite for clarity", diff: "Easy", type: "write",
+        prompt: "Rewrite using a direct verb instead of “make a determination of”. 10 words or fewer.",
+        source: "The system makes a determination of your role at sign-in.",
+        hint: "Use “checks” or “determines”.",
+        checks: [
+            ["10 words or fewer", max(10)],
+            ["Removes “makes a determination”", hasNot(/makes a determination/i)],
+            ["Keeps role and sign-in", (t) => /role/i.test(t) && /sign-?in/i.test(t)]
+        ],
+        model: "The system checks your role at sign-in."
+    },
+    Q("eg-plain-7", "Avoiding hype in docs", "Concise writing", "Easy", "Why should product documentation avoid words like “simple”, “easy”, or “just”?",
+      ["They are too short", "If a reader gets stuck, calling a task “easy” feels condescending", "They break spellcheckers", "They are reserved for API titles"], 1,
+      "Avoid “easy”, “simply”, and “just”—what feels easy to the writer may be challenging for a reader under pressure."),
+    Q("eg-plain-8", "Present tense for behavior", "Word choice", "Easy", "Which sentence uses the preferred tense for describing how software works?",
+      ["When you click Save, the file will be uploaded.", "When you select Save, the app uploads the file.", "When you clicked Save, the app was uploading.", "When you will click Save, it uploads."], 1,
+      "Use simple present tense to describe current product behavior."),
+    Q("eg-plain-9", "Parallel list items", "Parallelism", "Easy", "Which bulleted list has parallel structure?",
+      ["Create a project\n- Inviting teammates\n- How to set permissions", "Create a project\n- Invite teammates\n- Set permissions", "Creating a project\n- Invite teammates\n- Permissions setup", "Create a project\n- Teammates\n- Set permissions"], 1,
+      "Start every list item with the same grammatical form—here, imperative verbs."),
+    Q("eg-plain-10", "Positive phrasing", "Concise writing", "Easy", "Which sentence is clearer and more direct?",
+      ["Do not forget to not leave the token blank.", "Enter a valid token before saving.", "It is not allowed to save without a token.", "Never fail to include a token."], 1,
+      "Tell readers what to do rather than stacking negatives."),
+
+    /* ----- Editorial quality & accessibility: Easy (4 write, 6 quiz) ----- */
+    {
+        id: "eg-ed-1", title: "Inclusive terminology", cat: "Word choice", diff: "Easy", type: "write",
+        prompt: "Replace “whitelist” and “blacklist” with inclusive terms (“allowlist” and “blocklist”). 14 words or fewer.",
+        source: "Add trusted IPs to the whitelist and blocked IPs to the blacklist.",
+        hint: "Use “allowlist” and “blocklist”.",
+        checks: [
+            ["14 words or fewer", max(14)],
+            ["Uses allowlist and blocklist", (t) => /allowlist/i.test(t) && /blocklist/i.test(t)],
+            ["Removes whitelist and blacklist", hasNot(/whitelist|blacklist/i)]
+        ],
+        model: "Add trusted IPs to the allowlist and blocked IPs to the blocklist."
+    },
+    {
+        id: "eg-ed-2", title: "Gender-neutral pronouns", cat: "Word choice", diff: "Easy", type: "write",
+        prompt: "Rewrite using gender-neutral language (“you” or singular “they”) instead of “he or she”. 12 words or fewer.",
+        source: "When a developer creates an app, he or she receives a client ID.",
+        hint: "Address the reader as “you” or use “they”.",
+        checks: [
+            ["12 words or fewer", max(12)],
+            ["Removes “he or she”", hasNot(/he or she/i)],
+            ["Keeps app and client ID", (t) => /app/i.test(t) && /client id/i.test(t)]
+        ],
+        model: "When you create an app, you receive a client ID."
+    },
+    {
+        id: "eg-ed-3", title: "Fix a dangling modifier", cat: "Grammar and style", diff: "Easy", type: "write",
+        prompt: "Fix the dangling modifier so it's clear who opens the Settings page. 14 words or fewer.",
+        source: "After opening the Settings page, the API key appears at the bottom.",
+        hint: "Make “you” the subject: “After you open the Settings page, you'll see…”.",
+        checks: [
+            ["14 words or fewer", max(14)],
+            ["Clarifies the actor (you)", has(/\byou\b/i)],
+            ["Mentions Settings and API key", (t) => /settings/i.test(t) && /api key/i.test(t)]
+        ],
+        model: "After you open the Settings page, you see your API key at the bottom."
+    },
+    {
+        id: "eg-ed-4", title: "Describe a keyboard shortcut", cat: "Clarity", diff: "Easy", type: "write",
+        prompt: "Rewrite this mouse-only instruction so it works for keyboard users too (press Tab, then Enter on Save). 16 words or fewer.",
+        source: "Hover your mouse over the card and click Save.",
+        hint: "Use “Select Save” or mention pressing Enter on Save.",
+        checks: [
+            ["16 words or fewer", max(16)],
+            ["Avoids mouse-only phrasing (hover your mouse)", hasNot(/hover your mouse/i)],
+            ["Mentions Save", has(/save/i)]
+        ],
+        model: "Navigate to the card and select Save (or focus Save and press Enter)."
+    },
+    Q("eg-ed-5", "Code block language tags", "Clarity", "Easy", "Why should you add a language tag (like ```bash or ```json) to fenced code blocks in Markdown?",
+      ["It makes the file smaller", "It enables syntax highlighting and helps screen readers announce the code context", "GitHub rejects untagged blocks", "It runs the code automatically"], 1,
+      "Language tags improve readability with syntax highlighting and provide context for assistive tools."),
+    Q("eg-ed-6", "Table header accessibility", "Structure and clarity", "Easy", "Why should every Markdown table include a proper header row?",
+      ["Screen readers use header cells to announce what each column means", "Tables without headers cannot hold numbers", "It centers the text automatically", "It hides empty cells"], 0,
+      "Semantic table headers help assistive technology users understand each cell's column."),
+    Q("eg-ed-7", "Hyphenating compound modifiers", "Punctuation", "Easy", "Which sentence punctuates the compound modifier correctly?",
+      ["Follow the step by step guide.", "Follow the step-by-step guide.", "Follow the step-by step guide.", "Follow the step by-step guide."], 1,
+      "Hyphenate compound modifiers like “step-by-step” when they appear before a noun."),
+    Q("eg-ed-8", "Acronym introduction", "Grammar and style", "Easy", "How should you introduce an unfamiliar acronym like RBAC on a page?",
+      ["Use RBAC without defining it", "Write “role-based access control (RBAC)” on first use, then “RBAC” afterward", "Define it only in the glossary", "Spell it out every single time"], 1,
+      "Spell out the term on first mention with the acronym in parentheses, then use the acronym consistently."),
+    Q("eg-ed-9", "Constructive doc review", "Clarity", "Easy", "You're reviewing a teammate's PR and spot a 45-word sentence. Which review comment is most helpful?",
+      ["This is terrible writing.", "Fix this.", "Could we split this into two shorter sentences? For example: ...", "Why didn't you use a linter?"], 2,
+      "Specific, actionable suggestions with a concrete example make doc reviews fast and collaborative."),
+    Q("eg-ed-10", "Fewer vs. less", "Grammar and style", "Easy", "Choose the correct sentence:",
+      ["Keep steps to 10 words or less.", "Keep steps to 10 words or fewer.", "Keep steps to 10 word or fewer.", "Keep steps to lesser than 10 words."], 1,
+      "Use “fewer” for countable items like words or steps; use “less” for uncountable quantities like time or space."),
+
+    /* ----- Release & change communication: Easy (3 write, 5 quiz) ----- */
+    {
+        id: "eg-rel-1", title: "Write an upgrade note", cat: "Release notes", diff: "Easy", type: "write",
+        prompt: "Write a 1–2 sentence upgrade note telling users to run `acme upgrade` and restart the server after updating to v2.1. 12–28 words.",
+        source: "",
+        hint: "Tell the user what to run and to restart.",
+        checks: [
+            ["12–28 words", range(12, 28)],
+            ["Includes `acme upgrade` and restart", (t) => /acme upgrade/.test(t) && /restart/i.test(t)],
+            ["Mentions v2.1", has(/v?2\.1/)]
+        ],
+        model: "After updating to v2.1, run `acme upgrade` to update your local config, then restart the server."
+    },
+    {
+        id: "eg-rel-2", title: "Document a known issue", cat: "Release notes", diff: "Easy", type: "write",
+        prompt: "Write a concise Known Issue bullet: Safari 17 users may see a blank chart; workaround is refreshing the page. 12–25 words.",
+        source: "",
+        hint: "State who is affected, what happens, and the workaround.",
+        checks: [
+            ["12–25 words", range(12, 25)],
+            ["Mentions Safari 17 and blank chart", (t) => /safari 17/i.test(t) && /chart/i.test(t)],
+            ["Mentions refreshing as workaround", has(/refresh|reload/i)]
+        ],
+        model: "In Safari 17, charts may appear blank on first load. Refresh the page as a workaround."
+    },
+    {
+        id: "eg-rel-3", title: "Label a beta feature", cat: "Release notes", diff: "Easy", type: "write",
+        prompt: "Write a 1-sentence release note for a new Beta feature (AI Search) noting that settings may change before general availability. 12–26 words.",
+        source: "",
+        hint: "Include “Beta” and set expectations about changes.",
+        checks: [
+            ["12–26 words", range(12, 26)],
+            ["Mentions Beta and AI Search", (t) => /beta/i.test(t) && /ai search/i.test(t)],
+            ["Sets expectation that it may change", has(/may change|subject to change|feedback|general availability/i)]
+        ],
+        model: "AI Search is now available in Beta; features and settings may change before general availability."
+    },
+    Q("eg-rel-4", "Customer impact first", "Release notes", "Easy", "Which release note summary leads with customer value?",
+      ["Refactored the billing worker queue.", "Invoices now generate in under 5 seconds instead of 2 minutes.", "Updated Redis client to 4.6.", "Merged PR #1209."], 1,
+      "Lead with what improved for the user (speed, reliability, or new capability), not the internal implementation."),
+    Q("eg-rel-5", "Deprecation notice timing", "Release notes", "Easy", "When announcing a deprecated feature in release notes, what key detail must you include?",
+      ["The engineer's favorite snack", "The removal date and the recommended replacement", "The Git commit hash", "A screenshot of the old code"], 1,
+      "Give users a clear deadline and a migration path so they can plan updates."),
+    Q("eg-rel-6", "Linking to full docs", "Release notes", "Easy", "A major feature ships with 10 new configuration options. How should you handle it in the release notes?",
+      ["Paste all 10 options and full examples into the release notes", "Summarize the feature in 1–2 sentences and link to its guide", "Leave it out of release notes", "Write “See code”"], 1,
+      "Keep release notes scannable by summarizing the change and linking to the full documentation."),
+    Q("eg-rel-7", "Beta vs. GA", "Release notes", "Easy", "Why should release notes clearly distinguish between Beta and General Availability (GA)?",
+      ["Beta features may have limits or change before full production support", "GA features are always free", "Beta means the feature was deleted", "Marketing requires it for SEO"], 0,
+      "Labeling release stages helps teams decide whether a feature is ready for production use."),
+    Q("eg-rel-8", "Grouping by product area", "Release notes", "Easy", "When a release has 20 updates across Billing, API, and Mobile, how can you make it easier to scan?",
+      ["Sort alphabetically by engineer name", "Group updates by product area or category (New, Improved, Fixed)", "Put them in one long paragraph", "Remove half of them"], 1,
+      "Clear groupings let readers jump straight to the areas they care about."),
+
+    /* ----- Content strategy & information architecture: Easy (6 quiz) ----- */
+    Q("eg-cs-1", "Single-sourcing benefits", "Content strategy", "Easy", "Two guides need the exact same 5-step authentication setup. What is the cleanest approach?",
+      ["Duplicate the 5 steps in both guides", "Maintain one shared authentication page and link to it from both guides", "Delete the steps from both", "Turn them into an image"], 1,
+      "Maintaining a single source of truth prevents contradictory instructions when things change."),
+    Q("eg-cs-2", "Docs-as-code workflow", "Content strategy", "Easy", "In a docs-as-code workflow, where do documentation files typically live?",
+      ["In unversioned email attachments", "In a Git repository alongside or linked with the codebase, reviewed via pull requests", "On a private desktop", "Inside PDFs only"], 1,
+      "Docs-as-code stores docs in Git so writers and engineers can collaborate using branches, reviews, and CI checks."),
+    Q("eg-cs-3", "Use progressive disclosure", "Structure and clarity", "Easy", "How does progressive disclosure help readers on a complex setup page?",
+      ["It hides all instructions behind a paywall", "It shows the standard path first and tucks advanced options into expandable sections or linked pages", "It removes all headings", "It puts everything in footnotes"], 1,
+      "Showing the common path first keeps beginners unstuck while still supporting advanced users."),
+    Q("eg-cs-4", "Choosing page titles", "Structure and clarity", "Easy", "Which page title is best for search and navigation?",
+      ["Overview", "Configure SAML single sign-on", "Things to know", "Page 3"], 1,
+      "Specific, keyword-rich titles help users find the right page in search results and sidebars."),
+    Q("eg-cs-5", "Using SMEs effectively", "Content strategy", "Easy", "Before interviewing an engineer (SME) for a new feature doc, what should you do first?",
+      ["Ask them to write the entire doc for you", "Read the PR/spec and try the feature yourself so you can ask focused questions", "Schedule a 2-hour meeting with no agenda", "Guess how it works"], 1,
+      "Doing homework first respects SME time and uncovers the real gaps you need them to clarify."),
+    Q("eg-cs-6", "When to archive docs", "Content strategy", "Easy", "A feature was removed 6 months ago, but its doc page still gets search traffic. What should you do?",
+      ["Leave it as-is with no note", "Archive or update the page with a clear notice pointing to the replacement", "Rename it to “Do not read”", "Move it to the homepage"], 1,
+      "Clearly marking deprecated or removed features prevents users from following dead-end instructions."),
+
+    /* ----- API reference & support: Easy (3 write, 3 quiz) ----- */
+    {
+        id: "eg-api-1", title: "Document a pagination parameter", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Write a 1-line description for `cursor` (string, optional): a token from the previous response used to fetch the next page. 10–25 words.",
+        source: "",
+        hint: "Include parameter name, type, optionality, and what it does.",
+        checks: [
+            ["10–25 words", range(10, 25)],
+            ["Mentions `cursor` and string", (t) => /cursor/i.test(t) && /string/i.test(t)],
+            ["Mentions next page or previous response", has(/next page|previous/i)]
+        ],
+        model: "`cursor` (string, optional): Pagination token from the previous response used to fetch the next page."
+    },
+    {
+        id: "eg-api-2", title: "Explain a 429 rate-limit error", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Write a short API error description for `429 Too Many Requests`, telling developers to check the `Retry-After` header. 10–24 words.",
+        source: "",
+        hint: "Explain why it happened and what header to read before retrying.",
+        checks: [
+            ["10–24 words", range(10, 24)],
+            ["Mentions rate limit or too many requests", has(/rate limit|too many requests/i)],
+            ["Mentions `Retry-After`", has(/retry-after/i)]
+        ],
+        model: "Rate limit exceeded. Wait for the duration in the `Retry-After` header before sending another request."
+    },
+    {
+        id: "eg-api-3", title: "Document a curl example", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Write a 1-sentence intro before a `curl` example that creates a new project via `POST /v1/projects`. 8–20 words.",
+        source: "",
+        hint: "Keep it direct: “The following example creates a new project using…”",
+        checks: [
+            ["8–20 words", range(8, 20)],
+            ["Mentions creating a project", (t) => /create/i.test(t) && /project/i.test(t)],
+            ["Mentions `POST /v1/projects`", has(/POST \/v1\/projects/)]
+        ],
+        model: "The following `curl` request creates a new project using `POST /v1/projects`."
+    },
+    Q("eg-api-4", "Required vs. optional fields", "API documentation", "Easy", "Why should every API parameter entry explicitly state whether it is required or optional?",
+      ["To make the table wider", "So developers know which fields they must send to avoid 400 Bad Request errors", "Optional fields are never sent in JSON", "Required fields are always strings"], 1,
+      "Clear required/optional labels save developers from trial-and-error debugging."),
+    Q("eg-api-5", "Meaning of 201 Created", "API documentation", "Easy", "What does an HTTP `201 Created` status code indicate?",
+      ["The request was unauthorized", "The request succeeded and created a new resource", "The server is temporarily down", "The resource was deleted"], 1,
+      "201 Created confirms that a POST (or similar) request successfully created a new resource."),
+    Q("eg-api-6", "Reproducible bug reports in support docs", "API documentation", "Easy", "When writing a troubleshooting entry for an error message, what should you include first?",
+      ["The exact error message or symptom users see", "The company's founding date", "A list of all employees", "The database table schema"], 0,
+      "Leading with the exact error text helps users confirm they found the right troubleshooting entry via search."),
+
+    /* ----- AI context & style automation: Easy (4 quiz) ----- */
+    Q("eg-ai-1", "Prompting with a PR diff", "AI & style automation", "Easy", "When asking an AI assistant to draft release notes from a pull request, what should you provide?",
+      ["Only the PR number", "The PR title, summary of user-facing changes, and your target audience", "Just “Write release notes”", "The entire repository history"], 1,
+      "Providing the user-facing summary and target audience prevents generic or inaccurate release notes."),
+    Q("eg-ai-2", "Vale in CI/CD", "AI & style automation", "Easy", "What is the main benefit of running a style linter like Vale in pull request checks?",
+      ["It automatically merges every PR", "It catches common style and terminology issues before human review", "It replaces technical accuracy checks", "It writes unit tests"], 1,
+      "Automated linting handles mechanical style checks so human reviewers can focus on clarity and accuracy."),
+    Q("eg-ai-3", "Spotting AI hallucinations in API docs", "AI & style automation", "Easy", "An AI draft mentions a `--fast` CLI flag that sounds plausible. What should you do?",
+      ["Keep it because it sounds useful", "Check the CLI source code or `--help` output to verify the flag actually exists", "Bold it so users notice", "Ask the AI if it's sure"], 1,
+      "LLMs frequently invent plausible-sounding flags and parameters; always verify against source code or running the tool."),
+    Q("eg-ai-4", "Keeping AI output on-brand", "AI & style automation", "Easy", "How can you make AI-generated drafts match your team's tone and formatting?",
+      ["Paste a short example or style rules (voice, tense, word limits) into the prompt", "Ask for “corporate tone”", "Remove all punctuation", "Use a larger font"], 0,
+      "Including concrete style rules and an example in your prompt anchors the draft to your house style."),
+
+    /* ---------- Easy expansion: "Experienced" (3+ years) practice (72 new -> 150 Easy for pro) ---------- */
+
+    /* ----- Task procedures: Easy (6 write, 4 quiz) ----- */
+    {
+        id: "ep-proc-1", title: "Dry-run step before apply", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write a 2-step CLI procedure: preview migration changes with `acme migrate --dry-run`, then apply them with `acme migrate --apply`. 12–28 words.",
+        source: "",
+        hint: "Number both steps, start with imperative verbs, and include both flags.",
+        checks: [
+            ["Exactly 2 numbered steps", (t) => stepsOf(t).length === 2],
+            ["Every step starts with a verb", verbFirst],
+            ["Includes `--dry-run` and `--apply`", (t) => /--dry-run/.test(t) && /--apply/.test(t)]
+        ],
+        model: "1. Preview the pending changes by running `acme migrate --dry-run`.\n2. Apply the migration by running `acme migrate --apply`."
+    },
+    {
+        id: "ep-proc-2", title: "Scope a runbook step by role", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Rewrite this runbook note so it clearly states the required role (“Organization Owner”) before the action. 14 words or fewer.",
+        source: "Click Delete Organization in Billing > Danger Zone (only org owners can do this).",
+        hint: "Start with “As an Organization Owner,” or “If you are an Organization Owner,”.",
+        checks: [
+            ["14 words or fewer", max(14)],
+            ["Starts with the role condition", has(/^(as an|if you are an|organization owner)/i)],
+            ["Mentions Billing and Delete Organization", (t) => /billing/i.test(t) && /delete organization/i.test(t)]
+        ],
+        model: "As an Organization Owner, open Billing > Danger Zone and select Delete Organization."
+    },
+    {
+        id: "ep-proc-3", title: "Add a rollback step", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write a concise 1-sentence rollback instruction for a deployment guide: run `acme deploy --rollback` if health checks fail. 10–22 words.",
+        source: "",
+        hint: "Put the condition first: “If health checks fail, run…”.",
+        checks: [
+            ["10–22 words", range(10, 22)],
+            ["Includes `acme deploy --rollback`", has(/acme deploy --rollback/)],
+            ["Mentions health checks", has(/health check/i)]
+        ],
+        model: "If health checks fail after deployment, run `acme deploy --rollback` to restore the previous release."
+    },
+    {
+        id: "ep-proc-4", title: "Standardize environment placeholders", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Rewrite this CLI step using a clear placeholder `<ENV>` instead of an ambiguous example `prod_or_staging`. 12 words or fewer.",
+        source: "Run acme logs prod_or_staging to view your environment logs.",
+        hint: "Use `acme logs <ENV>` and briefly define `<ENV>`.",
+        checks: [
+            ["12 words or fewer", max(12)],
+            ["Uses `<ENV>` placeholder", has(/<ENV>/i)],
+            ["Removes `prod_or_staging`", hasNot(/prod_or_staging/)]
+        ],
+        model: "Run `acme logs <ENV>` to view logs for your environment."
+    },
+    {
+        id: "ep-proc-5", title: "Trim a multi-environment prerequisite", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Tighten this prerequisite to 15 words or fewer: users need Node.js 20+ and Docker 24+ running locally.",
+        source: "Before you are able to begin this procedure, you must ensure that you have Node.js version 20 or higher and Docker version 24 or higher installed and running on your local machine.",
+        hint: "Start with “Before you begin, ensure you have…”.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["Mentions Node.js 20+ and Docker 24+", (t) => /node\.?js\s*20/i.test(t) && /docker\s*24/i.test(t)],
+            ["Removes filler (are able to, on your local machine)", hasNot(/are able to|on your local machine/i)]
+        ],
+        model: "Before you begin, ensure Node.js 20+ and Docker 24+ are running locally."
+    },
+    {
+        id: "ep-proc-6", title: "Document a deprecation-aware step", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write a 1-sentence instruction telling readers to use `acme auth login` instead of the deprecated `acme login` command. 10–20 words.",
+        source: "",
+        hint: "Lead with the current command and note that `acme login` is deprecated.",
+        checks: [
+            ["10–20 words", range(10, 20)],
+            ["Includes `acme auth login` and `acme login`", (t) => /acme auth login/.test(t) && /acme login/.test(t)],
+            ["Mentions deprecated", has(/deprecat/i)]
+        ],
+        model: "Run `acme auth login` to sign in (`acme login` is deprecated)."
+    },
+    Q("ep-proc-7", "Runbook clarity under pressure", "User guides", "Easy", "Why should incident runbooks avoid nested sub-steps and long explanations?",
+      ["On-call engineers under stress need fast, linear, copy-pasteable actions", "Markdown doesn't support nested lists", "Explanations are illegal in runbooks", "Search engines penalize nested lists"], 0,
+      "During incidents, responders scan rapidly; linear steps and copy-pasteable commands reduce mistakes."),
+    Q("ep-proc-8", "Separating concept from procedure", "User guides", "Easy", "A 6-step setup guide has a 3-paragraph architecture overview stuffed between Step 2 and Step 3. What is the best fix?",
+      ["Bold the three paragraphs", "Move the architecture overview to a separate section or linked concept page", "Delete the steps", "Put the overview inside Step 2"], 1,
+      "Keep procedures uninterrupted; link to conceptual background before or after the steps."),
+    Q("ep-proc-9", "Idempotent verification", "User guides", "Easy", "Why is a read-only verification command (like `status` or `get`) preferred at the end of a setup guide?",
+      ["It modifies production data", "It lets the user confirm setup succeeded without causing side effects", "It runs faster than `echo`", "It hides errors"], 1,
+      "Read-only verification confirms success safely without mutating state."),
+    Q("ep-proc-10", "Placeholder conventions", "User guides", "Easy", "Which placeholder style is clearest across enterprise CLI docs?",
+      ["Mixing `foo`, `BAR`, and `something_here` randomly", "Using consistent angle-bracket uppercase tokens like `<API_KEY>` and `<REGION>`", "Using real customer IDs", "Leaving blanks"], 1,
+      "Consistent placeholder conventions help readers immediately distinguish literal flags from values they must replace."),
+
+    /* ----- UI microcopy: Easy (6 write, 4 quiz) ----- */
+    {
+        id: "ep-ui-1", title: "SSO login error message", cat: "UI/UX writing", diff: "Easy", type: "write",
+        prompt: "Write a clear, non-technical error when SAML SSO fails because the user's email isn't assigned to the app. Tell them to contact their IT admin. 18 words or fewer.",
+        source: "SAML_ASSERTION_MISSING_ROLE_CLAIM",
+        hint: "Avoid SAML/claim jargon; tell them who to contact.",
+        checks: [
+            ["18 words or fewer", max(18)],
+            ["No SAML jargon (SAML_ASSERTION, CLAIM)", hasNot(/saml_assertion|claim/i)],
+            ["Mentions IT admin or administrator", has(/admin/i)]
+        ],
+        model: "Your account isn't assigned to this app yet. Contact your IT administrator for access."
+    },
+    {
+        id: "ep-ui-2", title: "Quota exceeded banner", cat: "UI/UX writing", diff: "Easy", type: "write",
+        prompt: "A workspace hit its 100 GB storage limit. Write a concise banner explaining uploads are paused and offering two options: free up space or upgrade. 20 words or fewer.",
+        source: "StorageQuotaExceededError",
+        hint: "State the 100 GB limit, that uploads are paused, and the two actions.",
+        checks: [
+            ["20 words or fewer", max(20)],
+            ["Mentions 100 GB and uploads", (t) => /100\s*gb/i.test(t) && /upload/i.test(t)],
+            ["Offers freeing space or upgrading", (t) => /free|delete|remove|clean/i.test(t) && /upgrade/i.test(t)]
+        ],
+        model: "You've reached your 100 GB storage limit, so uploads are paused. Free up space or upgrade your plan."
+    },
+    {
+        id: "ep-ui-3", title: "Org deletion confirmation", cat: "UI/UX writing", diff: "Easy", type: "write",
+        prompt: "Write confirmation text for “Delete organization”: state that all projects, billing history, and member access are permanently removed. 18 words or fewer.",
+        source: "",
+        hint: "Be direct and name all three items removed permanently.",
+        checks: [
+            ["18 words or fewer", max(18)],
+            ["States permanent removal", has(/permanent|cannot be undone/i)],
+            ["Mentions projects, billing, and members", (t) => /project/i.test(t) && /billing/i.test(t) && /member/i.test(t)]
+        ],
+        model: "This permanently deletes all projects, billing history, and member access. This action cannot be undone."
+    },
+    {
+        id: "ep-ui-4", title: "Audit log empty state", cat: "UI/UX writing", diff: "Easy", type: "write",
+        prompt: "Write an empty-state message when a filtered Audit Log returns no events. Suggest clearing filters or widening the date range. 18 words or fewer.",
+        source: "0 audit_events matched.",
+        hint: "Keep it natural and give both recovery actions.",
+        checks: [
+            ["18 words or fewer", max(18)],
+            ["No database jargon (audit_events, 0 )", hasNot(/audit_events/i)],
+            ["Suggests clearing filters or changing dates", (t) => /filter/i.test(t) && /date|range/i.test(t)]
+        ],
+        model: "No events match your filters. Try clearing a filter or widening your date range."
+    },
+    {
+        id: "ep-ui-5", title: "Feature flag tooltip", cat: "UI/UX writing", diff: "Easy", type: "write",
+        prompt: "Write a 1-sentence tooltip for an “Enforce 2FA” org toggle: requires every member to set up two-factor authentication on next sign-in. 16 words or fewer.",
+        source: "",
+        hint: "Start with “Requires all members to…”.",
+        checks: [
+            ["16 words or fewer", max(16)],
+            ["Mentions members and two-factor or 2FA", (t) => /member/i.test(t) && /two-factor|2fa/i.test(t)],
+            ["Mentions sign-in", has(/sign-?in|log ?in/i)]
+        ],
+        model: "Requires all workspace members to set up two-factor authentication at their next sign-in."
+    },
+    {
+        id: "ep-ui-6", title: "Tighten a microcopy rule", cat: "UI/UX writing", diff: "Easy", type: "write",
+        prompt: "Write a 1-sentence style-guide rule for your team on button labels: use sentence case, start with a verb, and avoid “OK” or “Submit”. 18 words or fewer.",
+        source: "",
+        hint: "Write it as a clear imperative rule for designers and writers.",
+        checks: [
+            ["18 words or fewer", max(18)],
+            ["Mentions sentence case and verb", (t) => /sentence case/i.test(t) && /verb/i.test(t)],
+            ["Mentions avoiding OK or Submit", (t) => /ok/i.test(t) && /submit/i.test(t)]
+        ],
+        model: "Write button labels in sentence case starting with a verb, and avoid OK or Submit."
+    },
+    Q("ep-ui-7", "Microcopy governance", "UI/UX writing", "Easy", "What is the best way to keep error messages consistent across 12 product squads?",
+      ["Let each engineer improvise copy in PRs", "Maintain a shared UI copy pattern library with templates for common error types", "Write all errors in Latin", "Hide all error messages"], 1,
+      "Shared microcopy patterns and templates scale consistency across autonomous product teams."),
+    Q("ep-ui-8", "Avoiding false urgency in UI", "UI/UX writing", "Easy", "When should a UI banner use red (danger) styling?",
+      ["For a new feature announcement", "Only for critical errors, data loss, or blocked workflows", "To highlight optional tips", "On every onboarding screen"], 1,
+      "Reserving danger styling for genuine critical states preserves user trust and prevents alarm fatigue."),
+    Q("ep-ui-9", "Truncated UI strings", "UI/UX writing", "Easy", "Why should UI microcopy leave 30–40% character headroom for localization?",
+      ["English is often shorter than languages like German or French", "UTF-8 only supports 20 characters", "Browsers charge per character", "Shorter strings are harder to translate"], 0,
+      "Translated strings frequently expand by 30% or more; concise English prevents clipped buttons and broken layouts."),
+    Q("ep-ui-10", "Actionable permission errors", "UI/UX writing", "Easy", "Which permission error is best for enterprise users?",
+      ["Access denied.", "403: Missing scope billing:read.", "You need the Billing Admin role to view invoices. Contact your workspace owner for access.", "You are not allowed here."], 2,
+      "Naming the exact required role and who can grant it unblocks enterprise users without a support ticket."),
+
+    /* ----- Warnings & risk communication: Easy (4 write, 4 quiz) ----- */
+    {
+        id: "ep-warn-1", title: "Breaking change callout", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write a Warning callout for v3.0 docs: `/v1/tokens` is removed on June 1; clients must migrate to `/v2/tokens` to avoid downtime. Max 30 words.",
+        source: "",
+        hint: "Start with “Warning:” and include the date, removed endpoint, and replacement.",
+        checks: [
+            ["30 words or fewer", max(30)],
+            ["Starts with Warning", has(/^warning\b/i)],
+            ["Mentions `/v1/tokens`, `/v2/tokens`, and June 1", (t) => /\/v1\/tokens/.test(t) && /\/v2\/tokens/.test(t) && /june 1/i.test(t)]
+        ],
+        model: "Warning: `/v1/tokens` is removed on June 1. Migrate your requests to `/v2/tokens` before that date to avoid downtime."
+    },
+    {
+        id: "ep-warn-2", title: "PII logging caution", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write a Caution note for enabling `DEBUG` logs: debug logs may record personal user data (PII), so turn them off in production. Max 28 words.",
+        source: "",
+        hint: "Start with “Caution:” and explain both the PII risk and what to do in production.",
+        checks: [
+            ["28 words or fewer", max(28)],
+            ["Starts with Caution or Warning", has(/^(caution|warning)\b/i)],
+            ["Mentions debug logs, PII/personal data, and production", (t) => /debug/i.test(t) && /pii|personal/i.test(t) && /production/i.test(t)]
+        ],
+        model: "Caution: Debug logs may record personal data (PII). Disable `DEBUG` logging in production environments."
+    },
+    {
+        id: "ep-warn-3", title: "Key compromise emergency note", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write an urgent, calm Warning telling developers: if an API key is exposed in a public repo, revoke it immediately and generate a new one. Max 26 words.",
+        source: "",
+        hint: "Start with “Warning:” and give both immediate actions.",
+        checks: [
+            ["26 words or fewer", max(26)],
+            ["Starts with Warning", has(/^warning\b/i)],
+            ["Mentions revoke and generate/create a new key", (t) => /revoke/i.test(t) && /new/i.test(t)]
+        ],
+        model: "Warning: If an API key is exposed in a public repository, revoke it immediately and generate a new key."
+    },
+    {
+        id: "ep-warn-4", title: "Deprecation sunset notice", cat: "User guides", diff: "Easy", type: "write",
+        prompt: "Write a concise deprecation banner: Legacy Reports is deprecated and will be retired on October 15; use Analytics v2 instead. Max 25 words.",
+        source: "",
+        hint: "Include the feature name, retirement date, and replacement.",
+        checks: [
+            ["25 words or fewer", max(25)],
+            ["Mentions Legacy Reports, October 15, and Analytics v2", (t) => /legacy reports/i.test(t) && /october 15/i.test(t) && /analytics v2/i.test(t)],
+            ["Mentions deprecated or retired", has(/deprecat|retir/i)]
+        ],
+        model: "Note: Legacy Reports is deprecated and will be retired on October 15. Switch to Analytics v2 before that date."
+    },
+    Q("ep-warn-5", "Callout hierarchy", "Structure and clarity", "Easy", "In a mature style guide, which callout order reflects increasing severity?",
+      ["Warning -> Note -> Tip", "Note / Tip (info) -> Important (side effect) -> Caution / Warning (risk of data loss or harm)", "Caution -> Tip -> Note", "All callouts have identical severity"], 1,
+      "Defining a strict severity hierarchy ensures teams choose the right admonition consistently."),
+    Q("ep-warn-6", "When to document workarounds vs. fixes", "Structure and clarity", "Easy", "A known security bug has a temporary configuration workaround. How should you document it?",
+      ["Hide it until next year", "Add a clear Caution/Warning with the exact workaround and link to the tracking advisory", "Put it only in Slack", "Mark the feature as deprecated"], 1,
+      "Documenting verified workarounds transparently protects customers while a permanent fix ships."),
+    Q("ep-warn-7", "Banner placement on deprecated docs", "Structure and clarity", "Easy", "Where should a deprecation notice live on a legacy doc page?",
+      ["At the very top of the page above the first heading/intro", "In the page footer", "Only in the release notes", "In a collapsed accordion"], 0,
+      "Readers arriving from search engines need to see deprecation status immediately at the top of the page."),
+    Q("ep-warn-8", "Avoiding blame in security notes", "Structure and clarity", "Easy", "Which security warning tone is most professional?",
+      ["Never be careless enough to leak your secret keys!", "Store secret keys in environment variables rather than source code to prevent accidental exposure.", "Users who commit keys will be locked out.", "Obviously, don't paste keys."], 1,
+      "Keep security guidance objective, constructive, and focused on safe practices."),
+
+    /* ----- Refactoring & plain language: Easy (6 write, 4 quiz) ----- */
+    {
+        id: "ep-plain-1", title: "De-jargon an architecture note", cat: "Rewrite for clarity", diff: "Easy", type: "write",
+        prompt: "Rewrite this architecture sentence in plain, direct English. 15 words or fewer.",
+        source: "The ingestion pipeline asynchronously persists telemetry payloads into cold-tier object storage.",
+        hint: "Say what the pipeline does in everyday terms: saves telemetry data in the background.",
+        checks: [
+            ["15 words or fewer", max(15)],
+            ["Removes heavy jargon (asynchronously persists, payloads, cold-tier)", hasNot(/asynchronously|persists|payloads|cold-tier/i)],
+            ["Keeps pipeline and storage/data", (t) => /pipeline/i.test(t) && /storage|data|telemetry/i.test(t)]
+        ],
+        model: "The ingestion pipeline saves telemetry data to long-term storage in the background."
+    },
+    {
+        id: "ep-plain-2", title: "Tighten an SLA policy sentence", cat: "Rewrite for clarity", diff: "Easy", type: "write",
+        prompt: "Cut this wordy SLA sentence to 14 words or fewer without losing the 99.9% uptime guarantee.",
+        source: "It is our commitment to provide customers with a guaranteed uptime availability level of 99.9% on a monthly basis.",
+        hint: "Start with “We guarantee 99.9% monthly uptime.”",
+        checks: [
+            ["14 words or fewer", max(14)],
+            ["Keeps 99.9% and monthly/uptime", (t) => /99\.9%/.test(t) && /uptime|availability/i.test(t)],
+            ["Removes filler (commitment to provide, on a monthly basis)", hasNot(/commitment to provide|on a monthly basis/i)]
+        ],
+        model: "We guarantee 99.9% monthly uptime."
+    },
+    {
+        id: "ep-plain-3", title: "Active voice in security advisory", cat: "Rewrite for clarity", diff: "Easy", type: "write",
+        prompt: "Rewrite in active voice so the action and actor are crystal clear. 14 words or fewer.",
+        source: "The vulnerability was patched by our security team in version 4.2.1.",
+        hint: "Make “Our security team” or “We” the subject.",
+        checks: [
+            ["14 words or fewer", max(14)],
+            ["No passive voice (was patched)", hasNot(/\bwas patched\b/i)],
+            ["Mentions 4.2.1 and vulnerability/issue", (t) => /4\.2\.1/.test(t) && /vulnerabilit|issue|flaw/i.test(t)]
+        ],
+        model: "Our security team patched the vulnerability in version 4.2.1."
+    },
+    {
+        id: "ep-plain-4", title: "Cut legalese from docs", cat: "Rewrite for clarity", diff: "Easy", type: "write",
+        prompt: "Rewrite this stiff policy sentence in plain language. 14 words or fewer.",
+        source: "Users are prohibited from sharing credentials with any third-party individuals or entities.",
+        hint: "Say “Do not share your credentials with anyone else.”",
+        checks: [
+            ["14 words or fewer", max(14)],
+            ["Removes legalese (prohibited, third-party individuals or entities)", hasNot(/prohibited|individuals or entities/i)],
+            ["Mentions credentials and sharing", (t) => /credential|password|key/i.test(t) && /share/i.test(t)]
+        ],
+        model: "Do not share your credentials with anyone else."
+    },
+    {
+        id: "ep-plain-5", title: "Executive summary clarity", cat: "Rewrite for clarity", diff: "Easy", type: "write",
+        prompt: "Summarize this finding in 1 crisp sentence (16 words or fewer) leading with the outcome.",
+        source: "Following an audit of 40 support tickets, we discovered that adding an example curl request to the auth page reduced 401 errors by 35%.",
+        hint: "Start with “Adding a curl example to the auth page reduced 401 errors by 35%.”",
+        checks: [
+            ["16 words or fewer", max(16)],
+            ["Mentions 35% and 401 errors", (t) => /35%/.test(t) && /401/.test(t)],
+            ["Mentions curl or example", has(/curl|example/i)]
+        ],
+        model: "Adding a curl example to the auth page reduced 401 errors by 35%."
+    },
+    {
+        id: "ep-plain-6", title: "Replace “in order to” and “utilize”", cat: "Rewrite for clarity", diff: "Easy", type: "write",
+        prompt: "Tighten this sentence to 12 words or fewer.",
+        source: "In order to utilize single sign-on, administrators must first configure an identity provider.",
+        hint: "Use “To use” and cut “first”.",
+        checks: [
+            ["12 words or fewer", max(12)],
+            ["Removes “in order to” and “utilize”", hasNot(/in order to|utilize/i)],
+            ["Mentions single sign-on and identity provider", (t) => /single sign-on|sso/i.test(t) && /identity provider/i.test(t)]
+        ],
+        model: "To use single sign-on, administrators must configure an identity provider."
+    },
+    Q("ep-plain-7", "Readability for global audiences", "Concise writing", "Easy", "Why do senior writers target short sentences (under ~20 words) even for expert developer docs?",
+      ["Developers don't know big words", "Short sentences reduce cognitive load for non-native English readers and speed up scanning", "Short sentences are required by Markdown", "Long sentences are slower to render"], 1,
+      "Complex technical concepts are easier to grasp when the surrounding prose is simple and direct."),
+    Q("ep-plain-8", "Precision vs. brevity", "Word choice", "Easy", "When should you keep a technical term instead of replacing it with a simpler word?",
+      ["Whenever it sounds impressive", "When the term is the exact API, UI, or domain concept the reader must recognize", "Never—always replace all technical terms", "Only in titles"], 1,
+      "Plain language means cutting unnecessary jargon, not renaming exact product or protocol terms."),
+    Q("ep-plain-9", "Parallel table cells", "Parallelism", "Easy", "In a “Permissions by Role” table, all cells in the “Capabilities” column should follow which pattern?",
+      ["Mix full sentences, single nouns, and questions", "Use consistent phrasing (e.g., verb phrases like “Manage billing”, “Invite members”)", "Leave cells blank", "Use emojis only"], 1,
+      "Consistent grammatical structure across table cells makes comparisons effortless."),
+    Q("ep-plain-10", "Eliminating ambiguity", "Word choice", "Easy", "Which sentence avoids pronoun ambiguity?",
+      ["When the server sends the token to the client, it validates it.", "When the server sends the token to the client, the client validates the token.", "It validates it after sending.", "The server sends it and it checks it."], 1,
+      "Repeat the noun when “it” or “they” could refer to more than one thing."),
+
+    /* ----- Editorial quality & accessibility: Easy (4 write, 6 quiz) ----- */
+    {
+        id: "ep-ed-1", title: "Write a style-guide rule", cat: "Grammar and style", diff: "Easy", type: "write",
+        prompt: "Write a 1-sentence house style rule stating: use “select” instead of “click” or “tap” for UI actions across desktop and mobile. 12–22 words.",
+        source: "",
+        hint: "Be direct: “Use select instead of click or tap…”",
+        checks: [
+            ["12–22 words", range(12, 22)],
+            ["Mentions select, click, and tap", (t) => /select/i.test(t) && /click/i.test(t) && /tap/i.test(t)],
+            ["Mentions desktop and mobile or device-agnostic", has(/desktop|mobile|device/i)]
+        ],
+        model: "Use select instead of click or tap for UI actions so instructions work across desktop and mobile."
+    },
+    {
+        id: "ep-ed-2", title: "WCAG-compliant link text", cat: "Clarity", diff: "Easy", type: "write",
+        prompt: "Rewrite this sentence so the link text makes sense out of context when a screen reader lists all links on the page. 14 words or fewer.",
+        source: "For details on rate limits, read more.",
+        hint: "Make “rate limits documentation” or “Rate limits guide” the link phrase.",
+        checks: [
+            ["14 words or fewer", max(14)],
+            ["Removes “read more”", hasNot(/\bread more\b/i)],
+            ["Mentions rate limits", has(/rate limits/i)]
+        ],
+        model: "See the Rate limits guide for request quotas and retry headers."
+    },
+    {
+        id: "ep-ed-3", title: "Terminology governance note", cat: "Word choice", diff: "Easy", type: "write",
+        prompt: "Write a 1-sentence glossary rule: always write “sign in” as two words for the verb, and “sign-in” hyphenated as an adjective. 14–25 words.",
+        source: "",
+        hint: "Include both forms (`sign in` and `sign-in`) and their parts of speech.",
+        checks: [
+            ["14–25 words", range(14, 25)],
+            ["Includes `sign in` and `sign-in`", (t) => /sign in/i.test(t) && /sign-in/i.test(t)],
+            ["Mentions verb and adjective", (t) => /verb/i.test(t) && /adjective/i.test(t)]
+        ],
+        model: "Write “sign in” as two words when used as a verb, and hyphenate “sign-in” when used as an adjective."
+    },
+    {
+        id: "ep-ed-4", title: "Simplify complex alt text", cat: "Clarity", diff: "Easy", type: "write",
+        prompt: "Write concise alt text for an architecture diagram: Client sends HTTPS request to API Gateway, which routes to Auth Service and Billing Service. 12–24 words.",
+        source: "",
+        hint: "Summarize the flow cleanly in one sentence without saying “Diagram of”.",
+        checks: [
+            ["12–24 words", range(12, 24)],
+            ["Does not start with “Diagram of” or “Image of”", hasNot(/^(diagram|image|picture) of/i)],
+            ["Mentions Client, API Gateway, Auth, and Billing", (t) => /client/i.test(t) && /api gateway/i.test(t) && /auth/i.test(t) && /billing/i.test(t)]
+        ],
+        model: "Client sends an HTTPS request to the API Gateway, which routes traffic to the Auth Service and Billing Service."
+    },
+    Q("ep-ed-5", "Style guide exception handling", "Grammar and style", "Easy", "When a third-party UI label violates your house style (for example, it says “OK”), what should your docs write?",
+      ["Silently rename the button to “Confirm” in docs", "Match the exact UI label “OK” so users can find it, and file a UI copy issue", "Avoid mentioning the button", "Write “OK (Confirm)”"], 1,
+      "Always match what the user actually sees on screen, while working with product/design to improve the UI string."),
+    Q("ep-ed-6", "WCAG heading skip rule", "Structure and clarity", "Easy", "Why shouldn't you jump from an H1 page title straight to an H4 subheading?",
+      ["H4 is always italicized", "Skipping heading levels breaks screen-reader outline navigation", "CSS cannot style H4", "Markdown forbids H4"], 1,
+      "Sequential heading levels (H1 -> H2 -> H3) preserve a logical document outline for assistive technologies."),
+    Q("ep-ed-7", "Localization-friendly dates", "Grammar and style", "Easy", "Which date format avoids confusion between US and international readers?",
+      ["04/05/2026", "5/4/26", "May 4, 2026 (or 2026-05-04 in ISO tables)", "05-04-2026"], 2,
+      "Numeric month/day formats like 04/05/2026 are ambiguous globally; spell out the month or use ISO 8601 (YYYY-MM-DD)."),
+    Q("ep-ed-8", "Editorial sign-off scope", "Clarity", "Easy", "During a final editorial review before a major launch, what is most important to verify first?",
+      ["Whether every sentence ends with an exclamation mark", "Accuracy of steps/code, terminology consistency, and broken links", "Changing every passive sentence in archived 2021 blog posts", "Adding decorative GIFs"], 1,
+      "Prioritize technical accuracy, consistent terminology, and working links before cosmetic polish."),
+    Q("ep-ed-9", "Contractions in technical docs", "Grammar and style", "Easy", "What is the modern consensus on contractions (like “don't” or “you'll”) in product documentation?",
+      ["Never use them under any circumstances", "Use common contractions naturally for a warm, readable tone, but avoid obscure ones", "Use only in footnotes", "Use double contractions like “shouldn't've”"], 1,
+      "Standard contractions make docs sound human and approachable; avoid rare or ambiguous contractions."),
+    Q("ep-ed-10", "Redundant alt text", "Clarity", "Easy", "A decorative divider icon has no informational value. What should its `alt` attribute be?",
+      ["alt=\"decorative blue squiggle line icon\"", "alt=\"\" (empty alt attribute)", "Omit the alt attribute completely", "alt=\"image\""], 1,
+      "Decorative images should use an empty `alt=\"\"` so screen readers skip them cleanly."),
+
+    /* ----- Release & change communication: Easy (3 write, 5 quiz) ----- */
+    {
+        id: "ep-rel-1", title: "Security patch summary", cat: "Release notes", diff: "Easy", type: "write",
+        prompt: "Write a 1-sentence release note for a security fix: patched CVE-2026-1042 (token validation bypass) in v4.3.2; advise upgrading immediately. 14–26 words.",
+        source: "",
+        hint: "Name the version, CVE, brief impact, and upgrade action.",
+        checks: [
+            ["14–26 words", range(14, 26)],
+            ["Mentions CVE-2026-1042 and v4.3.2", (t) => /CVE-2026-1042/i.test(t) && /4\.3\.2/.test(t)],
+            ["Advises upgrading", has(/upgrad|updat/i)]
+        ],
+        model: "Fixed a token validation bypass (CVE-2026-1042) in v4.3.2; upgrade immediately to secure your deployment."
+    },
+    {
+        id: "ep-rel-2", title: "Sunset / EOL summary", cat: "Release notes", diff: "Easy", type: "write",
+        prompt: "Write a 1-sentence EOL notice: API v1 reaches end of life on December 31, 2026; migrate to API v2 using the migration guide. 14–26 words.",
+        source: "",
+        hint: "Include API v1, the exact date, API v2, and migration guide.",
+        checks: [
+            ["14–26 words", range(14, 26)],
+            ["Mentions API v1 and API v2", (t) => /api v1/i.test(t) && /api v2/i.test(t)],
+            ["Mentions December 31, 2026 and migration guide", (t) => /december 31, 2026/i.test(t) && /migration guide/i.test(t)]
+        ],
+        model: "API v1 reaches end of life on December 31, 2026; follow the migration guide to move to API v2."
+    },
+    {
+        id: "ep-rel-3", title: "Semver breaking change note", cat: "Release notes", diff: "Easy", type: "write",
+        prompt: "Write a 1-sentence note explaining why SDK v5.0.0 is a major release: drops Node.js 16 support and requires Node.js 18+. 12–24 words.",
+        source: "",
+        hint: "State v5.0.0, dropped Node.js 16, and required Node.js 18+.",
+        checks: [
+            ["12–24 words", range(12, 24)],
+            ["Mentions v5.0.0 and Node.js 16 / 18", (t) => /5\.0\.0/.test(t) && /16/.test(t) && /18/.test(t)]
+        ],
+        model: "SDK v5.0.0 is a major release that drops Node.js 16 support and requires Node.js 18 or later."
+    },
+    Q("ep-rel-4", "Release note governance", "Release notes", "Easy", "Before publishing monthly release notes, who should review a breaking-change entry?",
+      ["Only an intern", "Engineering and Support/Customer Success to confirm impact and migration steps", "No one—publish directly from git log", "Only the design team"], 1,
+      "Engineering verifies technical accuracy while Support confirms customers have clear migration guidance."),
+    Q("ep-rel-5", "Semantic versioning basics", "Release notes", "Easy", "Under Semantic Versioning (MAJOR.MINOR.PATCH), which bump signals backwards-incompatible changes?",
+      ["PATCH (e.g., 2.1.3 -> 2.1.4)", "MINOR (e.g., 2.1.3 -> 2.2.0)", "MAJOR (e.g., 2.1.3 -> 3.0.0)", "Build metadata"], 2,
+      "MAJOR version increments indicate breaking changes that may require user action."),
+    Q("ep-rel-6", "Silent vs. announced removals", "Release notes", "Easy", "Why should you never silently remove a documented feature from the docs on release day without a note?",
+      ["Users searching for it will think they missed something or hit a broken product", "Git forbids deleting files", "Search engines delete the entire domain", "Markdown crashes"], 0,
+      "Communicating removals with a brief note or redirect prevents confusion and unnecessary support tickets."),
+    Q("ep-rel-7", "Changelog vs. release notes", "Release notes", "Easy", "How do curated release notes differ from an automated commit changelog?",
+      ["Release notes group changes by customer impact and explain why they matter; commit logs list raw code changes", "They are identical", "Changelogs are only for marketing", "Release notes cannot include links"], 0,
+      "Curated release notes translate engineering work into clear user outcomes."),
+    Q("ep-rel-8", "Pre-release communication", "Release notes", "Easy", "For a high-impact breaking change, when should customers first hear about it?",
+      ["The day after it breaks production", "Weeks or months ahead of removal via deprecation notices and migration docs", "Only in an annual report", "Never"], 1,
+      "Advance notice gives engineering teams time to schedule and test migrations safely."),
+
+    /* ----- Content strategy & information architecture: Easy (6 quiz) ----- */
+    Q("ep-cs-1", "Measuring doc effectiveness", "Content strategy", "Easy", "Which signal best indicates a documentation page is failing users?",
+      ["High page views combined with high bounce rate and support tickets on the same topic", "A short word count", "Having three headings", "Being updated recently"], 0,
+      "Combining analytics (high views, quick exits) with support ticket volume pinpoints confusing or incomplete docs."),
+    Q("ep-cs-2", "Content decay audits", "Content strategy", "Easy", "What is the main goal of a quarterly content audit?",
+      ["Adding more adjectives", "Identifying outdated, duplicate, or low-value pages to update, merge, or archive", "Increasing total page count", "Changing the font"], 1,
+      "Regular audits keep the doc set trustworthy by pruning stale pages and consolidating duplicates."),
+    Q("ep-cs-3", "Diataxis boundaries at scale", "Content strategy", "Easy", "Why does mixing tutorials, how-to guides, and reference on one massive page hurt maintainability?",
+      ["Writers can't tell which section needs updating when a flag changes vs. when onboarding changes", "Browsers can't scroll long pages", "Search engines ignore long pages", "It breaks CSS"], 0,
+      "Separating doc types gives each page a single clear purpose and update cadence."),
+    Q("ep-cs-4", "Doc ownership model", "Content strategy", "Easy", "In a large engineering org, what prevents docs from going stale after launch?",
+      ["Making one writer responsible for every line of code forever", "Assigning clear page owners (team or SME + writer) with review dates or PR triggers", "Locking the repo", "Disabling edits"], 1,
+      "Clear ownership and PR-triggered reviews keep documentation aligned with product changes."),
+    Q("ep-cs-5", "Multi-product navigation", "Structure and clarity", "Easy", "When a company grows from one product to four, how should the top-level doc navigation adapt?",
+      ["Dump all 200 pages into one flat sidebar", "Group by product or core user journey with a clear landing switcher", "Hide three products from the menu", "Sort pages by creation date"], 1,
+      "Top-level product/journey grouping prevents sidebar overwhelm and helps users orient immediately."),
+    Q("ep-cs-6", "When NOT to write a new page", "Content strategy", "Easy", "An engineer asks for a brand-new guide for a tiny edge case already covered in an existing FAQ. What should you do?",
+      ["Create a new 100-word page anyway", "Add a clear section or entry to the existing FAQ/troubleshooting page instead", "Ignore the request", "Duplicate the entire FAQ"], 1,
+      "Avoiding unnecessary page sprawl keeps navigation clean and improves search relevance."),
+
+    /* ----- API reference & support: Easy (3 write, 3 quiz) ----- */
+    {
+        id: "ep-api-1", title: "OpenAPI field description", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Write a crisp 1-line OpenAPI description for `idempotency_key` (string, optional): prevents duplicate charges when retrying `POST /v1/charges`. 10–22 words.",
+        source: "",
+        hint: "State type/optionality and why developers use it on retries.",
+        checks: [
+            ["10–22 words", range(10, 22)],
+            ["Mentions `idempotency_key`", has(/idempotency_key/)],
+            ["Mentions duplicate or retry", has(/duplicate|retry|retried|retrying/i)]
+        ],
+        model: "`idempotency_key` (string, optional): Unique key that prevents duplicate charges when retrying `POST /v1/charges`."
+    },
+    {
+        id: "ep-api-2", title: "503 retry-backoff guidance", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Write a 1-sentence error table description for `503 Service Unavailable`: service is temporarily overloaded; retry using exponential backoff. 10–22 words.",
+        source: "",
+        hint: "Explain the cause briefly and recommend exponential backoff.",
+        checks: [
+            ["10–22 words", range(10, 22)],
+            ["Mentions temporarily unavailable or overloaded", has(/temporar|overload|unavailable/i)],
+            ["Mentions exponential backoff", has(/exponential backoff/i)]
+        ],
+        model: "The service is temporarily overloaded. Retry the request using exponential backoff."
+    },
+    {
+        id: "ep-api-3", title: "Document a deprecation header", cat: "API documentation", diff: "Easy", type: "write",
+        prompt: "Write a 1-sentence note explaining that deprecated endpoints return a `Sunset` HTTP header with the removal date. 10–22 words.",
+        source: "",
+        hint: "Name the `Sunset` header and what date it contains.",
+        checks: [
+            ["10–22 words", range(10, 22)],
+            ["Mentions `Sunset` header", has(/sunset/i)],
+            ["Mentions deprecated and removal/retirement date", (t) => /deprecat/i.test(t) && /date/i.test(t)]
+        ],
+        model: "Deprecated endpoints include a `Sunset` HTTP response header showing the exact date the endpoint will be removed."
+    },
+    Q("ep-api-4", "OpenAPI as single source of truth", "API documentation", "Easy", "Why do senior API doc teams generate reference pages from an OpenAPI spec?",
+      ["To keep endpoints, schemas, and examples synced with the actual API contract", "To avoid writing any descriptions", "Because OpenAPI writes tutorials automatically", "To hide error codes"], 0,
+      "Spec-driven docs prevent drift between code and reference tables while writers focus on descriptions and guides."),
+    Q("ep-api-5", "SDK parity in docs", "API documentation", "Easy", "Your API supports Python, Node.js, and curl. What is the cleanest way to present code examples?",
+      ["Paste all three stacked vertically in every step", "Use tabbed code blocks so developers pick their language once", "Only show curl", "Link to three separate websites"], 1,
+      "Tabbed code blocks keep pages compact while supporting multiple SDKs cleanly."),
+    Q("ep-api-6", "Documenting webhook retries", "API documentation", "Easy", "What key detail should webhook reference docs include about failed deliveries?",
+      ["The retry schedule (how often and how long the server retries) and what HTTP 2xx status acknowledges receipt", "The server's CPU brand", "Only the JSON field names", "A list of all customers"], 0,
+      "Developers need to know what status code stops retries and how long failed events are retried."),
+
+    /* ----- AI context & style automation: Easy (4 quiz) ----- */
+    Q("ep-ai-1", "Custom Vale rulesets", "AI & style automation", "Easy", "When rolling out Vale across a 30-person team, what is the smartest way to introduce new rules?",
+      ["Set every experimental rule to `error` and block all PRs on day one", "Start high-confidence rules as `warning` or `suggestion`, gather feedback, then promote key rules to `error`", "Disable all rules", "Only run Vale once a year"], 1,
+      "Gradual rollout builds developer trust and avoids noisy false positives blocking urgent PRs."),
+    Q("ep-ai-2", "RAG-friendly doc structure", "AI & style automation", "Easy", "How does clear documentation structure (descriptive headings, self-contained sections, explicit context) help AI search/RAG assistants?",
+      ["It makes the font larger", "Chunked sections retain clear meaning, reducing out-of-context or hallucinated answers", "RAG only reads PDFs", "It disables vector embeddings"], 1,
+      "Well-structured headings and self-contained sections improve retrieval accuracy for both human readers and AI assistants."),
+    Q("ep-ai-3", "AI style-guide enforcement", "AI & style automation", "Easy", "Why should teams pair LLM drafting with deterministic linters (like Vale or markdownlint) in CI?",
+      ["LLMs are probabilistic and may still miss house rules; deterministic linters catch them reliably every time", "Linters replace human editors", "LLMs cannot read Markdown", "CI runs slower with linters"], 0,
+      "Deterministic linters provide reliable, repeatable guardrails for AI-assisted drafts."),
+    Q("ep-ai-4", "Evaluating LLM doc quality", "AI & style automation", "Easy", "Which metric best tests whether an AI doc assistant is actually helping users?",
+      ["Total tokens generated per day", "Answer accuracy against current docs, citation validity, and reduced support escalations", "Number of adjectives used", "Average response length"], 1,
+      "Evaluate AI doc tools on factual accuracy, grounded citations, and real user problem resolution."),
+
+    /* ---------- Medium & Hard block balance expansion (28 questions: 14 Medium, 14 Hard) ---------- */
+
+    /* ----- Medium: Warnings & risk communication (2 write, 2 quiz) ----- */
+    {
+        id: "m-warn-1", title: "SSO lock-out warning", cat: "User guides", diff: "Medium", type: "write",
+        prompt: "Write a Warning callout before “Enforce SAML SSO”: enforcing SSO signs out all password users immediately and locks out anyone not yet added to the IdP. Suggest testing with one admin first. Max 45 words.",
+        source: "",
+        hint: "Start with “Warning:”, state the immediate sign-out and lockout risk, and recommend testing with one admin.",
+        checks: [
+            ["45 words or fewer", max(45)],
+            ["Starts with Warning", has(/^warning\b/i)],
+            ["Mentions sign-out and IdP/lockout", (t) => /sign(s|ed)?[- ]out/i.test(t) && /idp|identity provider|lock/i.test(t)],
+            ["Suggests testing with one admin first", has(/test/i)]
+        ],
+        model: "Warning: Enforcing SAML SSO immediately signs out password users and locks out anyone missing from your identity provider. Test SSO with one admin account before enabling enforcement."
+    },
+    {
+        id: "m-warn-2", title: "Webhook timeout caution", cat: "User guides", diff: "Medium", type: "write",
+        prompt: "Write a Caution callout explaining that webhook receivers must respond with HTTP 2xx within 5 seconds, or deliveries fail and are retried up to 3 times. Max 40 words.",
+        source: "",
+        hint: "Start with “Caution:” and include the 5-second timeout, 2xx requirement, and 3 retries.",
+        checks: [
+            ["40 words or fewer", max(40)],
+            ["Starts with Caution", has(/^caution\b/i)],
+            ["Mentions 5 seconds and 2xx", (t) => /5\s*seconds/i.test(t) && /2xx/i.test(t)],
+            ["Mentions 3 retries", has(/3\s*times|three times|3\s*retr/i)]
+        ],
+        model: "Caution: Your webhook receiver must return an HTTP 2xx status within 5 seconds, or the delivery fails and retries up to 3 times."
+    },
+    Q("m-warn-3", "Data retention warning", "Structure and clarity", "Medium", "A backup feature overwrites snapshots older than 30 days automatically. What is the best way to document this risk?",
+      ["Bury it in the pricing FAQ", "Add an Important/Warning callout in the backup setup guide stating the 30-day retention limit and how to export long-term archives", "Only mention it in an error dialog", "Use the word “forever”"], 1,
+      "Document retention limits up front with an actionable archival option so teams don't assume snapshots are permanent."),
+    Q("m-warn-4", "Multi-region failover note", "Structure and clarity", "Medium", "During a region failover, DNS propagation can take up to 10 minutes. How should the Warning frame this?",
+      ["Failover is instant.", "Warning: DNS propagation during failover can cause up to 10 minutes of partial downtime; schedule failovers during low-traffic windows.", "Never use failover.", "DNS is complicated."], 1,
+      "Quantify the expected disruption window and give operators a safe scheduling recommendation."),
+
+    /* ----- Medium: UI microcopy (2 write, 2 quiz) ----- */
+    {
+        id: "m-ui-1", title: "Two-step confirmation copy", cat: "UI/UX writing", diff: "Medium", type: "write",
+        prompt: "Write confirmation modal copy for “Reset production database”: explain all live records will be wiped, ask the user to type `RESET` to confirm, and keep it under 30 words.",
+        source: "",
+        hint: "State the consequence clearly and give the exact `RESET` confirmation instruction.",
+        checks: [
+            ["30 words or fewer", max(30)],
+            ["Mentions wiping/deleting records", has(/wip|delet|remov|eras/i)],
+            ["Mentions typing `RESET`", has(/RESET/)]
+        ],
+        model: "This permanently wipes all live records in your production database. Type `RESET` below to confirm."
+    },
+    {
+        id: "m-ui-2", title: "Partial import summary banner", cat: "UI/UX writing", diff: "Medium", type: "write",
+        prompt: "A CSV import succeeded for 48 rows, while 2 rows failed due to invalid emails. Write a concise summary banner with one clear next action. 25 words or fewer.",
+        source: "Import job finished: 48 inserted, 2 failed validation.",
+        hint: "Report both counts (48 imported, 2 failed) and offer downloading the error log.",
+        checks: [
+            ["25 words or fewer", max(25)],
+            ["Mentions 48 and 2", (t) => /48/.test(t) && /2/.test(t)],
+            ["Offers a next action (download, view, fix)", has(/download|view|fix|review/i)]
+        ],
+        model: "Imported 48 rows; 2 rows failed due to invalid email addresses. Download the error report to fix and re-import them."
+    },
+    Q("m-ui-3", "Progressive error recovery", "UI/UX writing", "Medium", "A payment fails because the card expired. Which inline message is best?",
+      ["Transaction declined (code 54).", "Your card has expired. Update your payment method to renew your plan.", "Invalid card.", "Payment error! Try again later."], 1,
+      "Translate processor error codes into the exact human reason and the immediate fix."),
+    Q("m-ui-4", "Empty state with sample data", "UI/UX writing", "Medium", "A new user opens an empty Reports page. Which CTA pair best reduces time-to-value?",
+      ["Close / Back", "Create first report / Load sample data", "Submit / Reset", "Help / Support"], 1,
+      "Offering both a primary creation action and sample data lets users explore value immediately."),
+
+    /* ----- Medium: Release & change communication (2 write, 2 quiz) ----- */
+    {
+        id: "m-rel-1", title: "Migration-ready deprecation note", cat: "Release notes", diff: "Medium", type: "write",
+        prompt: "Write a 2-sentence release note: Legacy Webhooks (v1) is deprecated as of v3.4 and will be removed on September 1. Tell teams to migrate to Webhooks v2 for signed payloads. 20–40 words.",
+        source: "",
+        hint: "Sentence 1: deprecation + removal date. Sentence 2: migrate to Webhooks v2 + benefit.",
+        checks: [
+            ["20–40 words", range(20, 40)],
+            ["Mentions v3.4 and September 1", (t) => /3\.4/.test(t) && /september 1/i.test(t)],
+            ["Mentions Webhooks v2 and signed payloads", (t) => /webhooks v2/i.test(t) && /signed/i.test(t)]
+        ],
+        model: "Legacy Webhooks (v1) is deprecated in v3.4 and will be removed on September 1. Migrate to Webhooks v2 to use signed payloads and avoid delivery interruptions."
+    },
+    {
+        id: "m-rel-2", title: "Behavior change release note", cat: "Release notes", diff: "Medium", type: "write",
+        prompt: "Write a clear 1–2 sentence release note explaining that `GET /v2/events` now defaults to `limit=25` (previously 100) to improve response times. 15–32 words.",
+        source: "",
+        hint: "State the old vs. new default, the endpoint, and the reason.",
+        checks: [
+            ["15–32 words", range(15, 32)],
+            ["Mentions `GET /v2/events`", has(/GET \/v2\/events/)],
+            ["Mentions 25 and 100", (t) => /25/.test(t) && /100/.test(t)]
+        ],
+        model: "`GET /v2/events` now defaults to `limit=25` (down from 100) to improve response times. Pass `limit=100` explicitly if you need larger pages."
+    },
+    Q("m-rel-3", "Scoping release notes by persona", "Release notes", "Medium", "A release includes both a UI redesign and an SDK breaking change. How should you structure the release notes?",
+      ["Mix them randomly", "Separate product/UI updates from Developer/API changes so each audience finds what affects them", "Omit the SDK breaking change", "Put everything in a code block"], 1,
+      "Separating user-facing UI updates from developer/API changes helps each reader scan relevant impacts quickly."),
+    Q("m-rel-4", "Communicating rollbacks", "Release notes", "Medium", "A feature announced in v2.4 had to be temporarily rolled back due to a bug. What should you do in the v2.4 release notes?",
+      ["Delete all mention of it and pretend it never shipped", "Add a clear update note stating the feature was temporarily paused/rolled back and when to expect it", "Leave the original announcement untouched", "Blame QA"], 1,
+      "Updating release notes transparently prevents customers from hunting for a feature that isn't live."),
+
+    /* ----- Medium: Task procedures (1 write, 1 quiz) ----- */
+    {
+        id: "m-proc-1", title: "Document a multi-OS command", cat: "User guides", diff: "Medium", type: "write",
+        prompt: "Write a short 2-bullet step showing how to set `ACME_TOKEN` in macOS/Linux (`export ACME_TOKEN=...`) and Windows PowerShell (`$env:ACME_TOKEN=\"...\"`). 15–35 words.",
+        source: "",
+        hint: "Lead with “Set your API token as an environment variable:” and add two OS-labeled bullets.",
+        checks: [
+            ["15–35 words", range(15, 35)],
+            ["Uses bullets", has(/^\s*[-*•]\s+\S/m)],
+            ["Includes both macOS/Linux and Windows PowerShell commands", (t) => /export ACME_TOKEN/.test(t) && /\$env:ACME_TOKEN/.test(t)]
+        ],
+        model: "Set your API token as an environment variable:\n- macOS/Linux: `export ACME_TOKEN=\"your_token\"`\n- Windows (PowerShell): `$env:ACME_TOKEN=\"your_token\"`"
+    },
+    Q("m-proc-2", "Handling prerequisites with versions", "User guides", "Medium", "Why should a deployment procedure state exact minimum tool versions (e.g., Terraform 1.6+) in Prerequisites?",
+      ["To make the list look longer", "To prevent readers from hitting syntax or flag errors halfway through the steps", "Because older tools don't have icons", "It is only needed for Windows"], 1,
+      "Version mismatches cause cryptic mid-procedure failures; stating minimums up front saves debugging time."),
+
+    /* ----- Hard: UI microcopy (2 write, 2 quiz) ----- */
+    {
+        id: "h-ui-1", title: "Billing grace-period banner", cat: "UI/UX writing", diff: "Hard", type: "write",
+        prompt: "Write a high-stakes in-app banner for an Enterprise account whose invoice is 10 days overdue: service remains active for 4 more days before read-only mode, with one clear action for Billing Admins. 20–35 words.",
+        source: "",
+        hint: "Be calm, state the 4-day deadline, explain read-only mode, and direct Billing Admins to update payment.",
+        checks: [
+            ["20–35 words", range(20, 35)],
+            ["Mentions 4 days and read-only mode", (t) => /4\s*(more\s*)?days/i.test(t) && /read-only/i.test(t)],
+            ["Mentions Billing Admin and payment/invoice", (t) => /billing admin/i.test(t) && /payment|invoice|pay/i.test(t)]
+        ],
+        model: "Your invoice is overdue. Your workspace stays active for 4 more days before entering read-only mode—ask a Billing Admin to update payment details."
+    },
+    {
+        id: "h-ui-2", title: "SCIM sync conflict message", cat: "UI/UX writing", diff: "Hard", type: "write",
+        prompt: "Write an admin-facing error when SCIM provisioning fails because a user's email already exists under a personal account. Explain the conflict and how to resolve it without jargon. 18–35 words.",
+        source: "SCIM_409_EMAIL_CONFLICT_UNMANAGED_USER",
+        hint: "Explain that an existing personal account uses that email and tell the admin to have the user change or release it.",
+        checks: [
+            ["18–35 words", range(18, 35)],
+            ["No internal error code (SCIM_409, UNMANAGED_USER)", hasNot(/SCIM_409|UNMANAGED_USER/)],
+            ["Mentions existing/personal account and resolution", (t) => /existing|personal/i.test(t) && /change|verify|release|merge|contact/i.test(t)]
+        ],
+        model: "Provisioning failed because a personal account already uses this email. Ask the user to update their personal email or contact support to merge accounts."
+    },
+    Q("h-ui-3", "Designing error copy systems", "UI/UX writing", "Hard", "When designing an error-copy standard for a platform with 40+ microservices, which 3-part structure scales best?",
+      ["Error code + stack trace + retry button", "What happened (plain language) + why/impact + exact next step or owner", "Apologies + emoji + link to homepage", "HTTP status + timestamp + pod ID"], 1,
+      "A consistent What + Impact + Next Step structure works across every surface while keeping internal IDs out of primary copy."),
+    Q("h-ui-4", "Accessible live regions", "UI/UX writing", "Hard", "When an async background export finishes and displays a toast notification, what accessibility detail must UI writers and engineers coordinate?",
+      ["Use `aria-live=\"polite\"` with a concise, self-contained message so screen readers announce completion without interrupting typing", "Auto-focus the toast and steal keyboard focus", "Use `aria-hidden=\"true\"`", "Make the toast disappear in 500ms"], 0,
+      "Polite live regions announce status updates cleanly without hijacking focus or interrupting active input."),
+
+    /* ----- Hard: Release & change communication (1 write, 1 quiz) ----- */
+    {
+        id: "h-rel-1", title: "Multi-step breaking migration note", cat: "Release notes", diff: "Hard", type: "write",
+        prompt: "Write a concise breaking-change section for v4.0: `auth.mode` is replaced by `auth.provider` (values: `oidc` or `saml`). Old config fails startup after May 15. Give a 2-step migration. 28–55 words.",
+        source: "",
+        hint: "State the breaking change + May 15 deadline, then give 2 short numbered steps.",
+        checks: [
+            ["28–55 words", range(28, 55)],
+            ["Mentions `auth.mode`, `auth.provider`, `oidc`, `saml`, and May 15", (t) => /auth\.mode/.test(t) && /auth\.provider/.test(t) && /oidc/.test(t) && /saml/.test(t) && /may 15/i.test(t)],
+            ["Includes 2 numbered steps", (t) => stepsOf(t).length >= 2]
+        ],
+        model: "Breaking change (v4.0): `auth.mode` is replaced by `auth.provider` (`oidc` or `saml`). Legacy configs will fail startup after May 15.\n1. Replace `auth.mode` with `auth.provider` in your config.\n2. Run `acme config validate` to verify."
+    },
+    Q("h-rel-2", "Coordinating breaking-change comms", "Release notes", "Hard", "For a breaking API removal affecting top enterprise customers, what is the strongest release-communication plan?",
+      ["Post a single line in the changelog on removal day", "Combine a deprecation header (`Sunset`), advance email/in-app notices, a tested migration guide, and changelog entries", "Only tell account managers verbally", "Wait until customers file P1 tickets"], 1,
+      "High-impact breaking changes require multi-channel advance notice paired with a verified migration path."),
+
+    /* ----- Hard: Warnings & risk communication (2 write, 2 quiz) ----- */
+    {
+        id: "h-warn-1", title: "Zero-downtime rotation warning", cat: "User guides", diff: "Hard", type: "write",
+        prompt: "Write a Warning for rotating an encryption master key: rotating without keeping the previous key active for 24 hours makes existing sessions unreadable. Explain the safe two-step sequence. Max 45 words.",
+        source: "",
+        hint: "Start with “Warning:”, state the 24-hour overlap requirement and session risk, and give the safe order.",
+        checks: [
+            ["45 words or fewer", max(45)],
+            ["Starts with Warning", has(/^warning\b/i)],
+            ["Mentions 24 hours and sessions", (t) => /24\s*hours/i.test(t) && /session/i.test(t)],
+            ["Explains keeping the old key active first", has(/keep|active|overlap|before removing/i)]
+        ],
+        model: "Warning: Removing the old master key immediately makes existing sessions unreadable. Add the new key, keep the previous key active for 24 hours while sessions drain, and only then retire the old key."
+    },
+    {
+        id: "h-warn-2", title: "Compliance & audit-trail warning", cat: "User guides", diff: "Hard", type: "write",
+        prompt: "Write a Caution callout for “Disable Audit Log Streaming”: pausing streaming stops forwarding events to your SIEM, creating an unrecoverable compliance gap during the pause. Suggest exporting local logs if needed. Max 42 words.",
+        source: "",
+        hint: "Start with “Caution:”, state the unrecoverable SIEM gap, and suggest local export.",
+        checks: [
+            ["42 words or fewer", max(42)],
+            ["Starts with Caution", has(/^caution\b/i)],
+            ["Mentions SIEM and gap/unrecoverable", (t) => /siem/i.test(t) && /gap|unrecoverable|lost|missed/i.test(t)],
+            ["Mentions exporting local logs", has(/export/i)]
+        ],
+        model: "Caution: Pausing audit log streaming stops forwarding events to your SIEM and creates an unrecoverable compliance gap. Export local audit logs before pausing if you require continuous records."
+    },
+    Q("h-warn-3", "Risk severity calibration", "Structure and clarity", "Hard", "A team wants to put a red Warning banner on a doc page just because a new UI button moved from the left to the right sidebar. What should you advise?",
+      ["Approve the Warning banner so everyone reads it", "Use a brief Note or update the procedure directly; reserve Warning banners for data loss, downtime, or security risk", "Add two Warning banners", "Mark the page deprecated"], 1,
+      "Calibrating callout severity keeps Warning banners credible when real operational risk occurs."),
+    Q("h-warn-4", "Incident-time warning design", "Structure and clarity", "Hard", "In a disaster-recovery runbook, a destructive `force-promote` command can cause split-brain data loss if run while the primary is still reachable. How should you document this?",
+      ["Put a footnote at the bottom of the page", "Place an explicit Warning directly above the command with a mandatory read-only check to confirm the primary is offline", "Hide the command", "Mention it only in training"], 1,
+      "Pair high-risk operational commands with an inline Warning and a concrete pre-flight verification step."),
+
+    /* ----- Hard: Task procedures (2 write, 2 quiz) ----- */
+    {
+        id: "h-proc-1", title: "Blue-green cutover procedure", cat: "User guides", diff: "Hard", type: "write",
+        prompt: "Write a 3-step zero-downtime cutover procedure: 1) verify green cluster health (`/healthz` returns 200), 2) shift 100% traffic to green, 3) keep blue warm for 30 minutes before decommissioning. 25–50 words.",
+        source: "",
+        hint: "Use 3 numbered verb-first steps including `/healthz`, 200, 100% traffic, and 30 minutes.",
+        checks: [
+            ["25–50 words", range(25, 50)],
+            ["Exactly 3 numbered steps", (t) => stepsOf(t).length === 3],
+            ["Every step starts with a verb", verbFirst],
+            ["Includes `/healthz`, 200, 100%, and 30 minutes", (t) => /\/healthz/.test(t) && /200/.test(t) && /100%/.test(t) && /30\s*minutes/i.test(t)]
+        ],
+        model: "1. Verify the green cluster is healthy by confirming `/healthz` returns HTTP 200.\n2. Shift 100% of production traffic to the green cluster.\n3. Keep the blue cluster warm for 30 minutes as a rollback buffer before decommissioning it."
+    },
+    {
+        id: "h-proc-2", title: "Idempotent Terraform import step", cat: "User guides", diff: "Hard", type: "write",
+        prompt: "Write a 2-step procedure to adopt an existing resource into Terraform: run `terraform import acme_project.main proj_123`, then run `terraform plan` to confirm zero pending changes. 20–40 words.",
+        source: "",
+        hint: "Number both steps, start with imperative verbs, and include both commands and expected result.",
+        checks: [
+            ["20–40 words", range(20, 40)],
+            ["Exactly 2 numbered steps", (t) => stepsOf(t).length === 2],
+            ["Every step starts with a verb", verbFirst],
+            ["Includes both commands and zero/no changes", (t) => /terraform import acme_project\.main proj_123/.test(t) && /terraform plan/.test(t) && /zero|no pending|no changes/i.test(t)]
+        ],
+        model: "1. Import the existing resource by running `terraform import acme_project.main proj_123`.\n2. Run `terraform plan` and confirm it reports zero pending changes."
+    },
+    Q("h-proc-3", "Designing multi-path enterprise guides", "User guides", "Hard", "An enterprise onboarding guide has 3 deployment models (Cloud, Self-hosted Docker, Kubernetes) that diverge after Step 2. What structure scales best?",
+      ["Write 40 conditional “If you use X…” clauses inside one giant list", "Keep shared Steps 1–2 in the overview, then split into dedicated, self-contained deployment guides (or tabbed sections) per model", "Document only Kubernetes", "Merge all three commands into one code block"], 1,
+      "Splitting divergent paths into dedicated, self-contained guides prevents conditional spaghetti and eases maintenance."),
+    Q("h-proc-4", "Pre-flight checks in risky procedures", "User guides", "Hard", "Why do senior writers add a read-only “Pre-flight check” step before destructive or stateful infrastructure procedures?",
+      ["To increase page length", "To verify permissions, target environment, and backups before any irreversible state change occurs", "Because CI requires 5 steps minimum", "To slow down deployments"], 1,
+      "Pre-flight checks catch wrong-environment mistakes and missing permissions before any destructive command runs.")
+);
+for (const p of PROBLEMS) {
+    if (p.id.startsWith("e-")) p.exp = "start";
+    else if (p.id.startsWith("eg-")) p.exp = "grow";
+    else if (p.id.startsWith("ep-")) p.exp = "pro";
+}
+
+const WRITING_GUIDANCE = {
+    "cut-fluff": { pattern: "Refactoring & plain language", persona: "Product user", format: "Concise instruction", styleGuide: "Task-specific plain-language rules" },
+    "active-voice": { pattern: "Refactoring & plain language", persona: "Product user", format: "Active-voice sentence rewrite", styleGuide: "Task-specific active-voice rule" },
+    jargon: { pattern: "Refactoring & plain language", persona: "Non-technical customer", format: "Plain-language explanation", styleGuide: "Task-specific plain-language rules" },
+    tighten: { pattern: "Refactoring & plain language", persona: "Application administrator", format: "Concise paragraph", styleGuide: "Task-specific plain-language rules" },
+    "reset-steps": { pattern: "Task procedures", persona: "User resetting a password", format: "Numbered procedure", styleGuide: "Task-specific procedural rules" },
+    "guide-intro": { pattern: "Task procedures", persona: "CLI installer", format: "Guide introduction with prerequisite bullets", styleGuide: "Task-specific guide structure" },
+    "warning-note": { pattern: "Warnings & risk communication", persona: "User deleting a project", format: "Warning or caution", styleGuide: "Task-specific warning rules" },
+    "error-message": { pattern: "UI microcopy", persona: "User setting a password", format: "In-app error message", styleGuide: "Task-specific UI-writing rules" },
+    "button-label": { pattern: "UI microcopy", persona: "Prospective trial user", format: "2–4-word button label", styleGuide: "Task-specific UI-writing rules" },
+    "empty-state": { pattern: "UI microcopy", persona: "User with no projects", format: "Empty-state message with a next step", styleGuide: "Task-specific UI-writing rules" },
+    parallel: { pattern: "Editorial quality & accessibility", persona: "Product user", format: "Parallel sentence rewrite", styleGuide: "Task-specific grammar rule" },
+    "release-note": { pattern: "Release & change communication", persona: "Non-technical team manager", format: "Release notes with headings and bullets", styleGuide: "Task-specific release-note structure" },
+    "breaking-change": { pattern: "Release & change communication", persona: "Developer with a live integration", format: "Breaking-change entry with migration steps", styleGuide: "Task-specific changelog structure" },
+    troubleshoot: { pattern: "API reference & support", persona: "Frustrated, non-technical team member", format: "Troubleshooting entry with numbered steps", styleGuide: "Task-specific support-writing rules" },
+    "api-endpoint": { pattern: "API reference & support", persona: "API developer", format: "Structured endpoint reference", styleGuide: "Task-specific API-reference structure" },
+    "payment-failed": { pattern: "UI microcopy", persona: "Customer with a failed payment", format: "In-app notification with one action", styleGuide: "Task-specific UI-writing rules" },
+    "w-order-steps": { pattern: "Task procedures", persona: "Online-shop customer", format: "Numbered procedure", styleGuide: "Task-specific procedural rules" },
+    "w-uninstall": { pattern: "Task procedures", persona: "Desktop user with basic computer skills", format: "Numbered procedure with a note", styleGuide: "Task-specific procedural rules" },
+    "w-simplify-msg": { pattern: "Refactoring & plain language", persona: "Non-technical user", format: "Plain-language support message", styleGuide: "Task-specific plain-language rules" },
+    "w-typos": { pattern: "Editorial quality & accessibility", persona: "Reader of the help content", format: "Proofread passage", styleGuide: "Task-specific spelling and punctuation rules" },
+    "w-process": { pattern: "Content strategy & information architecture", persona: "Manager asking about documentation", format: "Short explanatory response", styleGuide: "Task-specific content-planning rules" },
+    "w-event": { pattern: "Task procedures", persona: "Four-person event-planning committee", format: "Context line and numbered plan", styleGuide: "Task-specific procedural rules" },
+    "w-eng-questions": { pattern: "API reference & support", persona: "Engineering team documenting a payments API", format: "Discovery questions, one per line", styleGuide: "Task-specific information-gathering rules" },
+    "w-onepager": { pattern: "Content strategy & information architecture", persona: "Not specified in task", format: "Four-section problem-to-impact one-pager", styleGuide: "Task-specific section structure" },
+    "w-research-audit": { pattern: "Content strategy & information architecture", persona: "Documentation team prioritizing usability findings", format: "Evidence-based audit action plan", styleGuide: "Task-specific evidence-based writing rules" },
+    "w-source-conflict": { pattern: "API reference & support", persona: "Product team confirming bulk-upload behavior", format: "SME clarification request with focused questions", styleGuide: "Task-specific technical-accuracy rules" },
+    "w-style-rewrite": { pattern: "Refactoring & plain language", persona: "Product user", format: "Concise UI procedure", styleGuide: "Microsoft Writing Style Guide (as named in task)" },
+    "w-alt-text": { pattern: "Editorial quality & accessibility", persona: "Reader using the help article, including screen-reader users", format: "Alt text", styleGuide: "Task-specific accessibility rules" },
+    "w-link-text": { pattern: "Editorial quality & accessibility", persona: "Reader looking for the password policy", format: "Descriptive link text", styleGuide: "Task-specific accessibility rules" },
+    "w-inclusive-rewrite": { pattern: "Refactoring & plain language", persona: "Team member reading configuration instructions", format: "Inclusive sentence rewrite", styleGuide: "Task-specific inclusive-language rules" },
+    "w-present-tense": { pattern: "Refactoring & plain language", persona: "Product user", format: "Present-tense sentence rewrite", styleGuide: "Task-specific tense rule" },
+    "c-002": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Max 15 words. Active voice imperative. No passive verbs (is/was/been).", styleGuide: "Writers Lab curriculum rubric" },
+    "c-004": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Rephrase in second person (\"you\"). Exactly 1 sentence. No em-dashes. Max 18", styleGuide: "Writers Lab curriculum rubric" },
+    "c-006": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Max 25 words. Define the concept inline without jargon.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-008": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Max 2 sentences. Eliminate unexplained acronyms.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-010": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Replace \"etc.\" / \"and so on\". Max 20 words.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-012": { pattern: "Editorial quality & accessibility", persona: "Technical documentation reader", format: "Remove all em-dashes (—) / en-dashes (–). Max 2 sentences.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-014": { pattern: "Editorial quality & accessibility", persona: "Technical documentation reader", format: "Format code inline. Exactly 1 sentence.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-016": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Lead with action in Sentence 1. Max 20 words. Strip meta filler.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-018": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Max 15 words. Single direct statement.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-020": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Max 12 words. Remove directional self-references.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-022": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Replace Latin abbreviations. Max 18 words.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-024": { pattern: "Refactoring & plain language", persona: "Technical documentation reader", format: "Active imperative. Max 10 words.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-027": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Format as Markdown table row. Columns: Field, Type, Required, Description. Max 30 words.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-029": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Max 20 words. 1-sentence description for 400 Bad Request.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-031": { pattern: "API reference & support", persona: "Technical documentation reader", format: "3-step numbered Markdown list. Imperative active verbs only.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-033": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Max 15 words. Direct imperative lead-in.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-035": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Max 2 sentences. Max 25 words.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-037": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Max 20 words. Include technical remediation.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-039": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Max 12 words. Actionable user message without system code exposure.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-041": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Max 15 words. Document schema parameter.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-043": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Write single-line YAML `$ref` targeting a `User` model inside components.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-045": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Max 18 words. Specify limit and ceiling.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-047": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Max 2 sentences. Specify sunset date and migration path.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-049": { pattern: "API reference & support", persona: "Technical documentation reader", format: "Max 1 sentence. Code fence format for token syntax.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-052": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Classify content into Concept, Task, or Reference. 1 sentence reason.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-054": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Max 6 words. Imperative task title format.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-057": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Max 6 words. Convert nominalization to active heading.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-059": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Max 10 words total. Create valid H2 and H3 sequential headers.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-062": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Identify reusable candidate. Explain extraction in 1 sentence.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-064": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Max 15 words. Craft a generic database deletion warning.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-067": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Convert text into Markdown table. Columns: OS, RAM, Disk.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-069": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Identify structural error in using a table for 4 sequential steps. 1 sentence fix.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-072": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Create Markdown blockquote note. Max 15 words.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-074": { pattern: "Content strategy & information architecture", persona: "Technical documentation reader", format: "Max 5 words. Eliminate gerunds.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-077": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Max 25 words. Define persona, task, and 1 explicit operational constraint.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-079": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Max 15 words. Restrict output to pure JSON code blocks.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-082": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Max 20 words. 1-sentence verification step for code snippets.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-084": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Correct technical error in 1 sentence.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-086": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Write Vale `existence` rule flagging the token \"please\". Max 4 YAML lines.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-088": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Explain CI/CD linter integration in 1 sentence. Max 20 words.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-090": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Max 1 sentence. Convert \"No em-dashes\" rule into regex assertion logic.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-092": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Redact sensitive items using `<IP_ADDRESS>` and `<SECRET_KEY>`.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-094": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Max 20 words. Draft 1-sentence corporate AI policy rule.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-097": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Max 2 sentences. Specify structural constraints for list output.", styleGuide: "Writers Lab curriculum rubric" },
+    "c-099": { pattern: "AI context & style automation", persona: "Technical documentation reader", format: "Max 8 words. Convert passive suggestion into imperative rule.", styleGuide: "Writers Lab curriculum rubric" },
+    "a-102": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Max 25 words. Document a `.proto` field description for `user_id`.", styleGuide: "Writers Lab advanced rubric" },
+    "a-104": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Max 20 words. Include retry interval and max attempts.", styleGuide: "Writers Lab advanced rubric" },
+    "a-106": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Write MDX component tags for Python and Node.js tabs. Max 20 words.", styleGuide: "Writers Lab advanced rubric" },
+    "a-108": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Max 18 words. Active imperative statement for Python client setup.", styleGuide: "Writers Lab advanced rubric" },
+    "a-110": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Max 20 words. List the 2 standard headers developers must check.", styleGuide: "Writers Lab advanced rubric" },
+    "a-112": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Max 2 sentences. Explain the purpose of `discriminator` in OpenAPI polymorphic schemas.", styleGuide: "Writers Lab advanced rubric" },
+    "a-114": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Write YAML declaration requiring Bearer Auth globally. Max 3 lines.", styleGuide: "Writers Lab advanced rubric" },
+    "a-117": { pattern: "Content strategy & information architecture", persona: "Senior technical writer / developer", format: "Max 2 sentences. Explain the purpose of a DITA `subjectScheme` map.", styleGuide: "Writers Lab advanced rubric" },
+    "a-119": { pattern: "Content strategy & information architecture", persona: "Senior technical writer / developer", format: "Write valid XML `<keydef>` tag assigning key `prodname` value \"CloudShield\".", styleGuide: "Writers Lab advanced rubric" },
+    "a-121": { pattern: "Content strategy & information architecture", persona: "Senior technical writer / developer", format: "Max 20 words. State 1 risk of using Git submodules for docs.", styleGuide: "Writers Lab advanced rubric" },
+    "a-123": { pattern: "Content strategy & information architecture", persona: "Senior technical writer / developer", format: "Format 1 command flag in Markdown description list. Max 15 words.", styleGuide: "Writers Lab advanced rubric" },
+    "a-125": { pattern: "Content strategy & information architecture", persona: "Senior technical writer / developer", format: "Write single-line CODEOWNERS pattern assigning `/docs/` path to team `@tech-writers`.", styleGuide: "Writers Lab advanced rubric" },
+    "a-127": { pattern: "Content strategy & information architecture", persona: "Senior technical writer / developer", format: "Write a 1-line redirect rule mapping `/old-path` to `/new-path` with 301 status.", styleGuide: "Writers Lab advanced rubric" },
+    "a-129": { pattern: "Content strategy & information architecture", persona: "Senior technical writer / developer", format: "Max 20 words. State how to automate link validation in CI/CD.", styleGuide: "Writers Lab advanced rubric" },
+    "a-131": { pattern: "Editorial quality & accessibility", persona: "Senior technical writer / developer", format: "Max 25 words. Draft alt text describing a 3-tier cloud architecture diagram.", styleGuide: "Writers Lab advanced rubric" },
+    "a-133": { pattern: "Editorial quality & accessibility", persona: "Senior technical writer / developer", format: "Add accessible HTML `<th>` attribute specifying column scope. 1 line.", styleGuide: "Writers Lab advanced rubric" },
+    "a-135": { pattern: "Editorial quality & accessibility", persona: "Senior technical writer / developer", format: "Rewrite non-accessible link text \"Click here to see API keys\". Max 10 words.", styleGuide: "Writers Lab advanced rubric" },
+    "a-137": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write YAML substitution rule mapping \"backend\" to \"back end\" (noun). Max 6 lines.", styleGuide: "Writers Lab advanced rubric" },
+    "a-139": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write YAML occurrence rule capping sentence length at 30 words. Max 5 lines.", styleGuide: "Writers Lab advanced rubric" },
+    "a-141": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write regex targeting `10.x.x.x` private network IP strings.", styleGuide: "Writers Lab advanced rubric" },
+    "a-143": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write regex pattern capturing helper verbs (is/was/were/been) followed by a word ending in -ed.", styleGuide: "Writers Lab advanced rubric" },
+    "a-145": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write regex targeting trailing whitespace characters before a newline.", styleGuide: "Writers Lab advanced rubric" },
+    "a-147": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write HTML comment to disable Markdownlint for the next line only.", styleGuide: "Writers Lab advanced rubric" },
+    "a-149": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write step string in YAML calling `errata-ai/vale-action@v2`.", styleGuide: "Writers Lab advanced rubric" },
+    "a-152": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Max 2 sentences. List 3 critical metadata keys to attach to doc vector chunks.", styleGuide: "Writers Lab advanced rubric" },
+    "a-154": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Max 20 words. Write prompt clause instructing model to fallback when context is insufficient.", styleGuide: "Writers Lab advanced rubric" },
+    "a-156": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Max 25 words. Name the 3 core metrics of the RAG Triad benchmark.", styleGuide: "Writers Lab advanced rubric" },
+    "a-158": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write system instruction prohibiting invented API parameters. Max 15 words.", styleGuide: "Writers Lab advanced rubric" },
+    "a-160": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Max 25 words. Draft prompt asking LLM judge to flag passive voice in JSON.", styleGuide: "Writers Lab advanced rubric" },
+    "a-162": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Anonymize text: `postgres://admin:SecretPass123@db.internal.corp:5432/production`.", styleGuide: "Writers Lab advanced rubric" },
+    "a-164": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write 1 sentence explaining Microsoft Presidio's role in AI pipelines. Max 20 words.", styleGuide: "Writers Lab advanced rubric" },
+    "a-167": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Max 2 sentences. Identify the 1 specific writing task best solved by fine-tuning rather than RAG.", styleGuide: "Writers Lab advanced rubric" },
+    "a-169": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Max 20 words. Explain the role of RRF in hybrid doc search.", styleGuide: "Writers Lab advanced rubric" },
+    "a-172": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Max 2 sentences. Write breaking change warning for field removal.", styleGuide: "Writers Lab advanced rubric" },
+    "a-174": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write YAML rule flagging generic variable names `foo` or `bar`. Max 5 lines.", styleGuide: "Writers Lab advanced rubric" },
+    "a-176": { pattern: "Refactoring & plain language", persona: "Senior technical writer / developer", format: "Rephrase text to eliminate ambiguity. Max 18 words. Imperative voice.", styleGuide: "Writers Lab advanced rubric" },
+    "a-178": { pattern: "Content strategy & information architecture", persona: "Senior technical writer / developer", format: "Write valid Markdown YAML frontmatter with `title`, `sidebar_position`, and `tags`.", styleGuide: "Writers Lab advanced rubric" },
+    "a-180": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Write YAML declaration for API Key security scheme passed in header `X-API-Key`.", styleGuide: "Writers Lab advanced rubric" },
+    "a-182": { pattern: "Refactoring & plain language", persona: "Senior technical writer / developer", format: "Rephrase text in active voice second person. Max 15 words.", styleGuide: "Writers Lab advanced rubric" },
+    "a-184": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write regex targeting trailing comma before closing brace `},` or `]`.", styleGuide: "Writers Lab advanced rubric" },
+    "a-186": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Write Vale rule ensuring every code fence specifies a language string. Max 5 lines.", styleGuide: "Writers Lab advanced rubric" },
+    "a-188": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Write GraphQL schema inline doc comment for argument `limit`. Max 15 words.", styleGuide: "Writers Lab advanced rubric" },
+    "a-190": { pattern: "Refactoring & plain language", persona: "Senior technical writer / developer", format: "Max 20 words. Plain language conversion for \"synchronous blocking I/O\".", styleGuide: "Writers Lab advanced rubric" },
+    "a-192": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Write YAML `servers` object with parameterized `region` variable. Max 5 lines.", styleGuide: "Writers Lab advanced rubric" },
+    "a-194": { pattern: "AI context & style automation", persona: "Senior technical writer / developer", format: "Max 20 words. Write 1 rule for LLM post-processing style filters.", styleGuide: "Writers Lab advanced rubric" },
+    "a-196": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Format 1 row in Markdown table listing `GET /v1/health` endpoint.", styleGuide: "Writers Lab advanced rubric" },
+    "a-198": { pattern: "API reference & support", persona: "Senior technical writer / developer", format: "Write Markdown table header for an Error Reference guide. 4 columns.", styleGuide: "Writers Lab advanced rubric" },
+    "a-200": { pattern: "Content strategy & information architecture", persona: "Senior technical writer / developer", format: "State the ultimate goal of technical documentation architecture in 1 sentence. Max 15 words.", styleGuide: "Writers Lab advanced rubric" },
+    "ai-e4": { pattern: "AI context & style automation", persona: "Entry-level technical writer", format: "10–30 word summary prompt", styleGuide: "Prompt clarity & audience alignment" },
+    "ai-e5": { pattern: "AI context & style automation", persona: "Entry-level technical writer", format: "1-sentence verification policy, max 20 words", styleGuide: "AI verification & safety" },
+    "ai-m3": { pattern: "AI context & style automation", persona: "Practitioner technical writer", format: "15–40 word rewrite prompt with audience, voice, and limit", styleGuide: "Prompt engineering for plain language" },
+    "ai-m4": { pattern: "AI context & style automation", persona: "Practitioner technical writer", format: "15–45 word release-notes prompt", styleGuide: "Structured prompt framing" },
+    "ai-m6": { pattern: "AI context & style automation", persona: "Practitioner technical writer", format: "2-step post-editing checklist, 15–35 words", styleGuide: "Human-in-the-loop quality control" },
+    "ai-h3": { pattern: "AI context & style automation", persona: "Senior technical writer / docs lead", format: "25–60 word org-wide AI governance clause", styleGuide: "Enterprise AI governance & compliance" },
+    "ai-h4": { pattern: "AI context & style automation", persona: "Senior technical writer / docs lead", format: "25–60 word grounded system prompt", styleGuide: "Zero-hallucination prompt design" },
+    "ai-h6": { pattern: "AI context & style automation", persona: "Technical writing manager / lead", format: "15–40 word velocity & quality metric", styleGuide: "Documentation operations & governance" },
+    "e-proc-1": { pattern: "Task procedures", persona: "Workspace admin", format: "Numbered procedure", styleGuide: "Imperative procedural steps" },
+    "e-proc-2": { pattern: "Task procedures", persona: "App user", format: "Numbered procedure", styleGuide: "Imperative procedural steps" },
+    "e-proc-3": { pattern: "Task procedures", persona: "Form user", format: "Single imperative step", styleGuide: "Active, direct step style" },
+    "e-proc-4": { pattern: "Task procedures", persona: "Product user", format: "3 numbered steps", styleGuide: "One action per step" },
+    "e-proc-5": { pattern: "Task procedures", persona: "Project member", format: "Numbered procedure", styleGuide: "Imperative procedural steps" },
+    "e-proc-6": { pattern: "Task procedures", persona: "Developer setting up the app", format: "Prerequisites lead-in with bullets", styleGuide: "Task-specific guide structure" },
+    "e-ui-1": { pattern: "UI microcopy", persona: "User closing an editor", format: "2–3 word button label", styleGuide: "Actionable UI microcopy" },
+    "e-ui-2": { pattern: "UI microcopy", persona: "Help center visitor", format: "Friendly 404 message", styleGuide: "Plain-language UI microcopy" },
+    "e-ui-3": { pattern: "UI microcopy", persona: "User searching the app", format: "Empty-state message", styleGuide: "Helpful UI microcopy" },
+    "e-ui-4": { pattern: "UI microcopy", persona: "User entering an email", format: "Form helper text", styleGuide: "Concise UI microcopy" },
+    "e-ui-5": { pattern: "UI microcopy", persona: "User updating their profile", format: "Toast confirmation", styleGuide: "Natural UI microcopy" },
+    "e-ui-6": { pattern: "UI microcopy", persona: "Billing user", format: "2–4 word button label", styleGuide: "Actionable UI microcopy" },
+    "e-warn-1": { pattern: "Warnings & risk communication", persona: "Developer managing keys", format: "Caution callout", styleGuide: "Risk & consequence clarity" },
+    "e-warn-2": { pattern: "Warnings & risk communication", persona: "Team admin", format: "Warning callout", styleGuide: "Risk & mitigation clarity" },
+    "e-warn-3": { pattern: "Warnings & risk communication", persona: "Editor user", format: "Tip callout", styleGuide: "Concise shortcut tip" },
+    "e-warn-4": { pattern: "Warnings & risk communication", persona: "Product user", format: "Calm note callout", styleGuide: "Measured callout tone" },
+    "e-plain-1": { pattern: "Refactoring & plain language", persona: "Product user", format: "Direct instruction", styleGuide: "Strong verbs over nominalizations" },
+    "e-plain-2": { pattern: "Refactoring & plain language", persona: "Account holder", format: "Direct sentence", styleGuide: "Second-person voice" },
+    "e-plain-3": { pattern: "Refactoring & plain language", persona: "Signed-out user", format: "Concise sentence", styleGuide: "Plain-language phrasing" },
+    "e-plain-4": { pattern: "Refactoring & plain language", persona: "Hardware/setup user", format: "Plain-language instruction", styleGuide: "Everyday vocabulary" },
+    "e-plain-5": { pattern: "Refactoring & plain language", persona: "Dashboard user", format: "2–3 short sentences", styleGuide: "Short, scannable sentences" },
+    "e-plain-6": { pattern: "Refactoring & plain language", persona: "New user", format: "Active-voice sentence", styleGuide: "Active voice" },
+    "e-ed-1": { pattern: "Editorial quality & accessibility", persona: "Screen-reader or mobile user", format: "Non-directional UI step", styleGuide: "Accessible UI instructions" },
+    "e-ed-2": { pattern: "Editorial quality & accessibility", persona: "Documentation reader", format: "Descriptive link sentence", styleGuide: "Accessible link text" },
+    "e-ed-3": { pattern: "Editorial quality & accessibility", persona: "Screen-reader user", format: "Concise image alt text", styleGuide: "Accessible alt text" },
+    "e-ed-4": { pattern: "Editorial quality & accessibility", persona: "Product user", format: "Consistent UI casing", styleGuide: "UI capitalization consistency" },
+    "e-rel-1": { pattern: "Release & change communication", persona: "Product customer", format: "Customer-facing bug fix bullet", styleGuide: "User-centered release notes" },
+    "e-rel-2": { pattern: "Release & change communication", persona: "App user", format: "1-sentence feature announcement", styleGuide: "User-centered release notes" },
+    "e-rel-3": { pattern: "Release & change communication", persona: "Product customer", format: "Categorized release notes", styleGuide: "Standard release-note headings" },
+    "e-api-1": { pattern: "API reference & support", persona: "API consumer", format: "1-line parameter description", styleGuide: "API reference standards" },
+    "e-api-2": { pattern: "API reference & support", persona: "API developer", format: "Error table description", styleGuide: "Actionable API error docs" },
+    "e-api-3": { pattern: "API reference & support", persona: "User uploading a file", format: "1–2 sentence troubleshooting fix", styleGuide: "Actionable troubleshooting" },
+    "eg-proc-1": { pattern: "Task procedures", persona: "Developer configuring webhooks", format: "Verification step", styleGuide: "Task-specific procedural rules" },
+    "eg-proc-2": { pattern: "Task procedures", persona: "Workspace admin", format: "Conditional step", styleGuide: "Condition-first step phrasing" },
+    "eg-proc-3": { pattern: "Task procedures", persona: "Developer installing SDK", format: "2-step CLI procedure", styleGuide: "Imperative CLI steps" },
+    "eg-proc-4": { pattern: "Task procedures", persona: "Cloud engineer", format: "Step with 2 region bullets", styleGuide: "Branching procedural options" },
+    "eg-proc-5": { pattern: "Task procedures", persona: "Workspace user", format: "Concise navigation step", styleGuide: "Concise UI navigation" },
+    "eg-proc-6": { pattern: "Task procedures", persona: "CLI user", format: "Expected output note", styleGuide: "Post-command confirmation" },
+    "eg-ui-1": { pattern: "UI microcopy", persona: "Non-admin team member", format: "Permission-denied message", styleGuide: "Actionable UI microcopy" },
+    "eg-ui-2": { pattern: "UI microcopy", persona: "App user", format: "Rate-limit banner", styleGuide: "Calm UI microcopy" },
+    "eg-ui-3": { pattern: "UI microcopy", persona: "Developer revoking a key", format: "Confirmation modal body", styleGuide: "Consequence-clear microcopy" },
+    "eg-ui-4": { pattern: "UI microcopy", persona: "Developer adding a webhook", format: "Inline validation message", styleGuide: "Helpful UI validation" },
+    "eg-ui-5": { pattern: "UI microcopy", persona: "New dashboard user", format: "Empty-state message", styleGuide: "Onboarding UI microcopy" },
+    "eg-ui-6": { pattern: "UI microcopy", persona: "Workspace admin", format: "Toggle tooltip", styleGuide: "Concise UI tooltip" },
+    "eg-warn-1": { pattern: "Warnings & risk communication", persona: "Developer rotating secrets", format: "Caution callout", styleGuide: "Risk & mitigation clarity" },
+    "eg-warn-2": { pattern: "Warnings & risk communication", persona: "Database admin", format: "Warning callout", styleGuide: "Downtime & rollback warning" },
+    "eg-warn-3": { pattern: "Warnings & risk communication", persona: "Workspace owner", format: "Important note callout", styleGuide: "Plan-change side effects" },
+    "eg-warn-4": { pattern: "Warnings & risk communication", persona: "CLI user", format: "Concise warning callout", styleGuide: "Concise risk communication" },
+    "eg-plain-1": { pattern: "Refactoring & plain language", persona: "Product user", format: "Direct sentence", styleGuide: "Eliminating hedging words" },
+    "eg-plain-2": { pattern: "Refactoring & plain language", persona: "Developer", format: "Direct sentence", styleGuide: "Cutting throat-clearing openers" },
+    "eg-plain-3": { pattern: "Refactoring & plain language", persona: "App user", format: "Active-voice sentence", styleGuide: "Active voice & present tense" },
+    "eg-plain-4": { pattern: "Refactoring & plain language", persona: "Workspace user", format: "Factual feature sentence", styleGuide: "Hype-free documentation" },
+    "eg-plain-5": { pattern: "Refactoring & plain language", persona: "Workspace user", format: "Lead-in with 3 bullets", styleGuide: "Scannable list formatting" },
+    "eg-plain-6": { pattern: "Refactoring & plain language", persona: "Signed-in user", format: "Direct verb sentence", styleGuide: "Strong verbs over nominalizations" },
+    "eg-ed-1": { pattern: "Editorial quality & accessibility", persona: "Network admin", format: "Inclusive sentence", styleGuide: "Inclusive terminology" },
+    "eg-ed-2": { pattern: "Editorial quality & accessibility", persona: "Developer", format: "Gender-neutral sentence", styleGuide: "Gender-neutral pronouns" },
+    "eg-ed-3": { pattern: "Editorial quality & accessibility", persona: "Developer", format: "Clear subject sentence", styleGuide: "Fixing dangling modifiers" },
+    "eg-ed-4": { pattern: "Editorial quality & accessibility", persona: "Keyboard user", format: "Device-agnostic step", styleGuide: "Accessible interaction phrasing" },
+    "eg-rel-1": { pattern: "Release & change communication", persona: "Self-hosted admin", format: "Upgrade note", styleGuide: "Actionable upgrade notes" },
+    "eg-rel-2": { pattern: "Release & change communication", persona: "Browser user", format: "Known issue bullet", styleGuide: "Clear known-issue format" },
+    "eg-rel-3": { pattern: "Release & change communication", persona: "Product user", format: "Beta release note", styleGuide: "Release-stage labeling" },
+    "eg-api-1": { pattern: "API reference & support", persona: "API developer", format: "1-line parameter description", styleGuide: "API reference standards" },
+    "eg-api-2": { pattern: "API reference & support", persona: "API developer", format: "429 error description", styleGuide: "Actionable API error docs" },
+    "eg-api-3": { pattern: "API reference & support", persona: "API developer", format: "1-sentence code intro", styleGuide: "API quickstart clarity" },
+    "ep-proc-1": { pattern: "Task procedures", persona: "Platform engineer", format: "2-step CLI dry-run procedure", styleGuide: "Safe operational procedures" },
+    "ep-proc-2": { pattern: "Task procedures", persona: "Organization owner", format: "Role-scoped runbook step", styleGuide: "Role-first procedural clarity" },
+    "ep-proc-3": { pattern: "Task procedures", persona: "Release engineer", format: "1-sentence rollback step", styleGuide: "Operational rollback guidance" },
+    "ep-proc-4": { pattern: "Task procedures", persona: "CLI user", format: "Standardized placeholder step", styleGuide: "Placeholder conventions" },
+    "ep-proc-5": { pattern: "Task procedures", persona: "Developer", format: "Concise prerequisite", styleGuide: "Concise prerequisites" },
+    "ep-proc-6": { pattern: "Task procedures", persona: "CLI user", format: "Deprecation-aware step", styleGuide: "Migration-friendly procedures" },
+    "ep-ui-1": { pattern: "UI microcopy", persona: "Enterprise SSO user", format: "Plain-language SSO error", styleGuide: "Jargon-free enterprise microcopy" },
+    "ep-ui-2": { pattern: "UI microcopy", persona: "Workspace admin", format: "Quota-exceeded banner", styleGuide: "Actionable limit microcopy" },
+    "ep-ui-3": { pattern: "UI microcopy", persona: "Organization owner", format: "Org deletion confirmation", styleGuide: "High-risk confirmation clarity" },
+    "ep-ui-4": { pattern: "UI microcopy", persona: "Security auditor", format: "Audit log empty state", styleGuide: "Helpful empty-state microcopy" },
+    "ep-ui-5": { pattern: "UI microcopy", persona: "Organization admin", format: "Feature-flag tooltip", styleGuide: "Concise admin tooltip" },
+    "ep-ui-6": { pattern: "UI microcopy", persona: "Product & design team", format: "UI style-guide rule", styleGuide: "Actionable style governance" },
+    "ep-warn-1": { pattern: "Warnings & risk communication", persona: "API consumer", format: "Breaking-change warning", styleGuide: "Deprecation & migration warning" },
+    "ep-warn-2": { pattern: "Warnings & risk communication", persona: "Production operator", format: "PII logging caution", styleGuide: "Privacy & security caution" },
+    "ep-warn-3": { pattern: "Warnings & risk communication", persona: "Developer", format: "Key-exposure warning", styleGuide: "Calm incident response warning" },
+    "ep-warn-4": { pattern: "Warnings & risk communication", persona: "Product user", format: "Deprecation banner", styleGuide: "Clear sunset notice" },
+    "ep-plain-1": { pattern: "Refactoring & plain language", persona: "Technical reader", format: "Plain-language architecture note", styleGuide: "De-jargoning technical prose" },
+    "ep-plain-2": { pattern: "Refactoring & plain language", persona: "Enterprise customer", format: "Concise SLA statement", styleGuide: "Concise policy writing" },
+    "ep-plain-3": { pattern: "Refactoring & plain language", persona: "Security-conscious user", format: "Active-voice advisory sentence", styleGuide: "Active voice in advisories" },
+    "ep-plain-4": { pattern: "Refactoring & plain language", persona: "Product user", format: "Plain-language policy rule", styleGuide: "Eliminating legalese" },
+    "ep-plain-5": { pattern: "Refactoring & plain language", persona: "Docs stakeholder", format: "1-sentence impact summary", styleGuide: "Outcome-first summaries" },
+    "ep-plain-6": { pattern: "Refactoring & plain language", persona: "Workspace admin", format: "Concise instruction", styleGuide: "Plain-language phrasing" },
+    "ep-ed-1": { pattern: "Editorial quality & accessibility", persona: "Documentation team", format: "House style rule", styleGuide: "Device-agnostic UI style" },
+    "ep-ed-2": { pattern: "Editorial quality & accessibility", persona: "Screen-reader user", format: "WCAG-compliant link text", styleGuide: "Accessible link standards" },
+    "ep-ed-3": { pattern: "Editorial quality & accessibility", persona: "Documentation team", format: "Glossary usage rule", styleGuide: "Terminology governance" },
+    "ep-ed-4": { pattern: "Editorial quality & accessibility", persona: "Screen-reader user", format: "Architecture diagram alt text", styleGuide: "Accessible diagram descriptions" },
+    "ep-rel-1": { pattern: "Release & change communication", persona: "Self-hosted admin", format: "Security patch release note", styleGuide: "Actionable security release notes" },
+    "ep-rel-2": { pattern: "Release & change communication", persona: "API consumer", format: "EOL notice", styleGuide: "Clear sunset communication" },
+    "ep-rel-3": { pattern: "Release & change communication", persona: "SDK developer", format: "Major release note", styleGuide: "Semver change communication" },
+    "ep-api-1": { pattern: "API reference & support", persona: "API developer", format: "OpenAPI field description", styleGuide: "OpenAPI reference standards" },
+    "ep-api-2": { pattern: "API reference & support", persona: "API developer", format: "503 error guidance", styleGuide: "Resilient API error docs" },
+    "ep-api-3": { pattern: "API reference & support", persona: "API consumer", format: "Deprecation header note", styleGuide: "API lifecycle documentation" },
+    "m-warn-1": { pattern: "Warnings & risk communication", persona: "Workspace admin", format: "SSO enforcement warning", styleGuide: "Operational risk & mitigation" },
+    "m-warn-2": { pattern: "Warnings & risk communication", persona: "Webhook developer", format: "Webhook timeout caution", styleGuide: "Contract & retry clarity" },
+    "m-ui-1": { pattern: "UI microcopy", persona: "Platform admin", format: "Destructive confirmation modal", styleGuide: "High-risk UI confirmation" },
+    "m-ui-2": { pattern: "UI microcopy", persona: "Workspace user", format: "Partial import summary banner", styleGuide: "Actionable status microcopy" },
+    "m-rel-1": { pattern: "Release & change communication", persona: "API developer", format: "2-sentence deprecation release note", styleGuide: "Migration-ready release notes" },
+    "m-rel-2": { pattern: "Release & change communication", persona: "API consumer", format: "Behavior-change release note", styleGuide: "Clear default-change communication" },
+    "m-proc-1": { pattern: "Task procedures", persona: "CLI developer", format: "Multi-OS environment step", styleGuide: "Cross-platform CLI steps" },
+    "h-ui-1": { pattern: "UI microcopy", persona: "Enterprise user / Billing Admin", format: "Overdue billing banner", styleGuide: "Calm high-stakes microcopy" },
+    "h-ui-2": { pattern: "UI microcopy", persona: "Enterprise IT admin", format: "SCIM conflict error", styleGuide: "Jargon-free enterprise error copy" },
+    "h-rel-1": { pattern: "Release & change communication", persona: "Platform engineer", format: "Breaking-change migration note", styleGuide: "Actionable breaking-change notes" },
+    "h-warn-1": { pattern: "Warnings & risk communication", persona: "Security / platform engineer", format: "Key-rotation warning", styleGuide: "Zero-downtime safety warning" },
+    "h-warn-2": { pattern: "Warnings & risk communication", persona: "Compliance / security admin", format: "Audit-logging caution", styleGuide: "Compliance risk clarity" },
+    "h-proc-1": { pattern: "Task procedures", persona: "SRE / release engineer", format: "3-step cutover procedure", styleGuide: "Safe operational runbooks" },
+    "h-proc-2": { pattern: "Task procedures", persona: "Infrastructure engineer", format: "2-step Terraform import procedure", styleGuide: "Idempotent infrastructure steps" }
+};
