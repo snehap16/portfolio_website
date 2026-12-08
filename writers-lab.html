@@ -331,9 +331,9 @@
             <div class="feedback-copy">
                 <span class="eyebrow">Help shape the lab</span>
                 <h2 id="feedback-title">Send feedback</h2>
-                <p>Have an idea or a topic request? Send it here and it will be delivered to ping@snehapandey.com.</p>
+                <p>Have an idea or a topic request? Send it here and it will be delivered to pingme@snehapandey.com.</p>
             </div>
-            <form class="feedback-form" id="feedback-form" action="https://formsubmit.co/ping@snehapandey.com" method="POST">
+            <form class="feedback-form" id="feedback-form" action="https://formsubmit.co/pingme@snehapandey.com" method="POST">
                 <input type="hidden" name="_subject" value="Writer's Lab feedback">
                 <input type="hidden" name="_template" value="table">
                 <div class="field">
@@ -370,7 +370,7 @@ feedbackForm.addEventListener("submit", async (event) => {
     submitButton.disabled = true;
     feedbackStatus.textContent = "Sending your feedback…";
     try {
-        const response = await fetch("https://formsubmit.co/ajax/ping@snehapandey.com", {
+        const response = await fetch("https://formsubmit.co/ajax/pingme@snehapandey.com", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
