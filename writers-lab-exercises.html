@@ -314,6 +314,16 @@
         .navs { display: flex; flex-wrap: wrap; gap: 10px; }
         button.back { font: inherit; font-size: .85rem; cursor: pointer; }
 
+        .learner-line { margin: 14px 0 0; color: var(--muted); font-size: .8rem; }
+        .learner-line button { padding: 0; border: 0; background: none; color: var(--teal); font: inherit; font-weight: 750; text-decoration: underline; cursor: pointer; }
+        dialog.gate { width: min(440px, calc(100% - 32px)); padding: 28px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); color: var(--text); }
+        dialog.gate::backdrop { background: rgba(23, 60, 59, .45); }
+        dialog.gate h2 { margin: 0 0 6px; font-size: 1.5rem; letter-spacing: -.04em; }
+        dialog.gate p { margin: 0 0 16px; color: var(--muted); font-size: .86rem; line-height: 1.55; }
+        dialog.gate label { display: block; margin: 12px 0 5px; font-size: .78rem; font-weight: 750; }
+        dialog.gate input[type="text"], dialog.gate input[type="email"] { width: 100%; padding: 11px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--page); color: var(--text); font: inherit; }
+        dialog.gate .gate-actions { display: flex; gap: 10px; margin-top: 20px; }
+
         [hidden] { display: none !important; }
 
         @media (max-width: 900px) { .choices { grid-template-columns: 1fr; } .choice { min-height: 0; } }
@@ -339,6 +349,7 @@
             .constraints dd { margin-bottom: 7px; }
         }
     </style>
+    <link rel="stylesheet" href="site-footer.css">
 </head>
 <body>
 <div class="page">
@@ -396,7 +407,7 @@
                     <div><h3>Review the block</h3><p>Submitted writing unlocks one possible answer at block review. Skipped and unanswered prompts stay locked until submitted; quizzes show the correct answer and explanation.</p></div>
                 </li>
             </ol>
-            <p class="guide-note">Each writing prompt has a Constraints box with its audience, format, style guidance, limits, and checks. Use Save progress to keep your work; unsaved work is cleared when you leave or reload. Block cards show counts from your latest save.</p>
+            <p class="guide-note">Each writing prompt has a Constraints box with its audience, format, style guidance, limits, and checks. Use Save progress to keep your work; unsaved work is cleared when you leave or reload. Block cards show counts from your latest save. Try this block again clears the block and, for blocks with more than 12 questions, draws a fresh random set of 10. Each page has its own link, so you can bookmark or share your place.</p>
             <details class="guide-verdicts">
                 <summary>See the writing verdict rules</summary>
                 <dl class="guide-verdict-list">
@@ -409,6 +420,7 @@
             </details>
         </section>
         <button type="button" class="link-btn" id="step-back" hidden>← Change experience</button>
+        <p class="learner-line" id="learner-line" hidden></p>
     </section>
 
     <section id="practice" hidden>
@@ -466,7 +478,33 @@
             </div>
         </div>
     </section>
+    <div class="sp-footer-wrap">
+        <footer class="sp-footer">
+            <span>© 2026 Sneha Pandey</span>
+            <nav class="sp-footer-links" aria-label="Footer">
+                <a href="privacy.html">Privacy</a>
+                <a href="terms.html">Terms</a>
+                <a href="https://www.linkedin.com/in/sneha-pandey-technical-writer/" target="_blank" rel="noopener noreferrer" aria-label="Sneha Pandey on LinkedIn"><img src="linkedin.png" alt="" width="20" height="20"></a>
+                <a href="https://github.com/snehap16" target="_blank" rel="noopener noreferrer" aria-label="Sneha Pandey on GitHub"><img class="sp-github" src="github.png" alt="" width="20" height="20"></a>
+            </nav>
+        </footer>
+    </div>
 </div>
+
+<dialog class="gate" id="learner-gate" aria-labelledby="gate-title">
+    <form method="dialog" id="learner-form">
+        <h2 id="gate-title">Before you start</h2>
+        <p>Enter your name and email to practice. They’re sent to Sneha, the Writer’s Lab author, along with when you start a block and your score when you finish it. Your answers stay in your browser. See the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> and <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a>.</p>
+        <label for="gate-name">Name</label>
+        <input type="text" id="gate-name" required maxlength="100" autocomplete="name">
+        <label for="gate-email">Email</label>
+        <input type="email" id="gate-email" required maxlength="200" autocomplete="email">
+        <div class="gate-actions">
+            <button type="submit" class="btn primary">Start practicing</button>
+            <button type="button" class="btn" id="gate-cancel">Cancel</button>
+        </div>
+    </form>
+</dialog>
 
 <script src="writers-lab-data.js"></script>
 <script>
@@ -497,6 +535,7 @@ let drafts = progressMap(initialProgress.drafts);
 let blockResults = progressMap(initialProgress.blockResults);
 let hintUsed = progressMap(initialProgress.hintUsed);
 let skipped = progressMap(initialProgress.skipped);
+let blockSets = progressMap(initialProgress.blockSets);
 let advanceTimer = null;
 let saveStatusTimer = null;
 let hasUnsavedChanges = false;
@@ -556,13 +595,81 @@ const quizPatternByCategory = {
 };
 const patternFor = (p) => WRITING_GUIDANCE[p.id]?.pattern || quizPatternById[p.id] || quizPatternByCategory[p.cat] || "";
 const allBlockProblems = () => inLevel(level).filter((p) => patternFor(p) === activePattern);
+const SET_SIZE = 10;
+const blockKey = () => `${exp}|${level}|${activePattern}`;
 const blockProblems = () => {
     const all = allBlockProblems();
     if (!quickLimit || all.length <= 12) return all;
-    const unsubmitted = all.filter((p) => !blockResults[p.id]);
-    const submitted = all.filter((p) => blockResults[p.id]);
-    return [...unsubmitted, ...submitted].slice(0, 10);
+    const ids = Array.isArray(blockSets[blockKey()]) ? blockSets[blockKey()] : [];
+    const chosen = ids.map((id) => all.find((p) => p.id === id)).filter(Boolean);
+    return chosen.length ? chosen : all.slice(0, SET_SIZE);
 };
+const shuffled = (list) => {
+    const copy = [...list];
+    for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+};
+// Draws a new random set, preferring questions that were not in the previous one.
+function drawFreshSet() {
+    const all = allBlockProblems();
+    if (all.length <= 12) return;
+    const previous = new Set(blockSets[blockKey()] || []);
+    const fresh = shuffled(all.filter((p) => !previous.has(p.id)));
+    const reused = shuffled(all.filter((p) => previous.has(p.id)));
+    blockSets[blockKey()] = [...fresh, ...reused].slice(0, SET_SIZE).map((p) => p.id);
+    quickLimit = true;
+}
+
+/* ---------- learner identity and result reporting ---------- */
+const FORM_ENDPOINT = "https://formsubmit.co/ajax/pingme@snehapandey.com";
+let learner = store.get("wl-learner", null);
+if (!isRecord(learner) || !learner.name || !learner.email) learner = null;
+const reported = new Set();
+function reportEvent(event, details = {}) {
+    if (!learner) return;
+    const body = {
+        _subject: `Writer's Lab: ${event} - ${learner.name}`,
+        _template: "table",
+        event,
+        name: learner.name,
+        email: learner.email,
+        experience: exp,
+        level,
+        block: activePattern,
+        page: location.href,
+        ...details
+    };
+    fetch(FORM_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(body),
+        keepalive: true
+    }).catch(() => { /* reporting is best effort */ });
+}
+let gateNext = null;
+function requireLearner(next) {
+    if (learner) { next(); return; }
+    gateNext = next;
+    $("learner-gate").showModal();
+}
+function renderLearnerLine() {
+    const line = $("learner-line");
+    line.replaceChildren();
+    line.hidden = !learner || currentScreen !== "blocks";
+    if (!learner) return;
+    const change = el("button", "", "Change");
+    change.type = "button";
+    change.addEventListener("click", () => {
+        $("gate-name").value = learner.name;
+        $("gate-email").value = learner.email;
+        gateNext = null;
+        $("learner-gate").showModal();
+    });
+    line.append(`Practicing as ${learner.name} · `, change);
+}
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
@@ -614,6 +721,7 @@ function saveProgress() {
         blockResults: { ...blockResults },
         hintUsed: { ...hintUsed },
         skipped: { ...skipped },
+        blockSets: { ...blockSets },
         exp,
         level
     };
@@ -687,6 +795,57 @@ function showScreen(name) {
     void node.offsetWidth;
     node.classList.add("screen");
     window.scrollTo({ top: 0 });
+    renderLearnerLine();
+    syncUrl(name);
+}
+
+/* ---------- shareable URLs ---------- */
+const slug = (text) => text.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+let routing = false;
+function buildUrl(screen) {
+    const params = new URLSearchParams();
+    if (screen !== "exp" && exp) params.set("exp", exp);
+    if (["blocks", "practice", "review", "final-score"].includes(screen) && level) params.set("level", level.toLowerCase());
+    if (["practice", "review", "final-score"].includes(screen)) params.set("block", slug(activePattern));
+    if (screen === "practice" && activeId) params.set("q", activeId);
+    if (screen === "review") params.set("view", "review");
+    if (screen === "final-score") params.set("view", "score");
+    const query = params.toString();
+    return location.pathname + (query ? `?${query}` : "");
+}
+function syncUrl(screen, replace = false) {
+    if (routing) return;
+    const url = buildUrl(screen);
+    if (url === location.pathname + location.search) return;
+    try { history[replace ? "replaceState" : "pushState"](null, "", url); } catch { /* URL updates unavailable */ }
+}
+function applyRoute() {
+    const params = new URLSearchParams(location.search);
+    const expParam = params.get("exp");
+    const levelItem = LEVELS.find((item) => item.id.toLowerCase() === params.get("level"));
+    let resume = null;
+    routing = true;
+    try {
+        if (!EXPERIENCE.some((item) => item.id === expParam)) { showExperience(); return; }
+        exp = expParam;
+        if (!levelItem) { showLevel(); return; }
+        level = levelItem.id;
+        const pattern = [...new Set(inLevel(level).map(patternFor))].find((name) => slug(name) === params.get("block"));
+        if (!pattern) { showBlocks(); return; }
+        const view = params.get("view");
+        if (view && learner) {
+            selectBlock(pattern);
+            if (blockProblems().some((p) => blockResults[p.id])) {
+                if (view === "score") showFinalScore(); else showBlockReview();
+                return;
+            }
+        }
+        showBlocks();
+        resume = () => requireLearner(() => startPractice(pattern, false, params.get("q")));
+    } finally {
+        routing = false;
+    }
+    if (resume) { syncUrl("blocks", true); resume(); }
 }
 
 function renderChoices(items, onPick) {
@@ -783,22 +942,35 @@ function showBlocks() {
             range: submitted ? `${submitted} / ${count} submitted` : `${count} ${count === 1 ? "question" : "questions"}`,
             glow
         };
-    }), (choice) => startPractice(choice.id));
+    }), (choice) => requireLearner(() => startPractice(choice.id)));
 }
 
-function startPractice(pattern, restart = false) {
+function selectBlock(pattern) {
     activePattern = pattern;
-    quickLimit = false;
-    const problems = blockProblems();
+    quickLimit = Boolean(blockSets[blockKey()]) && allBlockProblems().length > 12;
+}
+
+const startedThisVisit = new Set();
+function startPractice(pattern, restart = false, questionId = null) {
+    selectBlock(pattern);
     if (restart) {
-        problems.forEach((p) => {
+        blockProblems().forEach((p) => {
             delete blockResults[p.id];
             delete skipped[p.id];
+            delete drafts[p.id];
         });
+        drawFreshSet();
+        markUnsaved();
     }
+    const problems = blockProblems();
     const nextProblem = problems.find((p) => !blockResults[p.id] && !skipped[p.id]);
-    if (!restart && problems.length && !nextProblem) { showBlockReview(); return; }
-    activeId = (nextProblem || problems[0]).id;
+    if (!restart && !questionId && problems.length && !nextProblem) { showBlockReview(); return; }
+    const requested = problems.find((p) => p.id === questionId);
+    activeId = (requested || nextProblem || problems[0]).id;
+    if (restart || (!startedThisVisit.has(blockKey()) && !problems.some((p) => blockResults[p.id]))) {
+        startedThisVisit.add(blockKey());
+        reportEvent(restart ? "Block restarted" : "Block started", { questions: problems.length });
+    }
     $("session-title").textContent = activePattern;
     showScreen("practice");
     renderList();
@@ -876,6 +1048,16 @@ function showFinalScore() {
         starting: ["Your next breakthrough starts here.", "Every expert starts somewhere. Review what you learned, then give this block another go."]
     };
     const [title, message] = verdicts[tier];
+    const reportKey = `${blockKey()}|${earned}/${maximum}|${problems.filter((p) => blockResults[p.id]).length}`;
+    if (!reported.has(reportKey)) {
+        reported.add(reportKey);
+        reportEvent("Block completed", {
+            score: `${earned} / ${maximum} points`,
+            percent: `${percent}%`,
+            answered: `${problems.filter((p) => blockResults[p.id]).length} of ${problems.length}`,
+            passed: `${problems.filter((p) => blockResults[p.id]?.passed).length} of ${problems.length}`
+        });
+    }
     $("final-score").dataset.tier = tier;
     $("score-ring").style.setProperty("--score-angle", `${percent}%`);
     $("score-ring").setAttribute("aria-label", `Final score: ${percent}%`);
@@ -907,6 +1089,7 @@ function renderWork() {
     const p = PROBLEMS.find((x) => x.id === activeId);
     const host = $("work");
     host.replaceChildren();
+    if (currentScreen === "practice") syncUrl("practice", true);
 
     const head = el("div", "work-head");
     head.appendChild(el("span", "cat-tag", p.cat));
@@ -1150,6 +1333,7 @@ function renderWork() {
 
 $("quick-session-toggle").addEventListener("click", () => {
     quickLimit = !quickLimit;
+    if (quickLimit && !blockSets[blockKey()]) drawFreshSet();
     const list = blockProblems();
     if (list.length && !list.some((p) => p.id === activeId)) activeId = list[0].id;
     renderList();
@@ -1162,7 +1346,21 @@ window.addEventListener("beforeunload", (event) => {
     event.returnValue = "";
 });
 
-showExperience();
+$("learner-form").addEventListener("submit", () => {
+    learner = { name: $("gate-name").value.trim(), email: $("gate-email").value.trim() };
+    store.set("wl-learner", learner);
+    renderLearnerLine();
+    const next = gateNext;
+    gateNext = null;
+    if (next) next();
+});
+$("gate-cancel").addEventListener("click", () => {
+    gateNext = null;
+    $("learner-gate").close();
+});
+
+window.addEventListener("popstate", applyRoute);
+applyRoute();
 updateScore();
 </script>
 </body>

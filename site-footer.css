@@ -1,0 +1,60 @@
+.sp-footer {
+    --sp-text: #526a64;
+    --sp-line: rgba(23, 60, 59, .16);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 18px;
+    margin: 40px 0 0;
+    padding: 22px 0 34px;
+    border-top: 1px solid var(--sp-line);
+    color: var(--sp-text);
+    font: 400 12px/1.5 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+    letter-spacing: 0;
+    text-align: left;
+}
+
+.sp-footer-wrap {
+    width: min(1120px, calc(100% - 40px));
+    margin: 0 auto;
+}
+
+.sp-footer a {
+    color: inherit;
+    font-weight: 400;
+    text-decoration: none;
+}
+
+.sp-footer a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.sp-footer a:focus-visible {
+    outline: 3px solid #f47e63;
+    outline-offset: 4px;
+}
+
+.sp-footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 18px;
+}
+
+.sp-footer-links a {
+    display: inline-flex;
+    align-items: center;
+}
+
+.sp-footer-links img {
+    display: block;
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+}
+
+.sp-footer-links a:hover img {
+    opacity: .75;
+}

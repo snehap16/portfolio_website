@@ -159,8 +159,6 @@
         .feedback-note, .feedback-status { margin: 0; color: var(--muted); font-size: .72rem; }
         .feedback-status { min-height: 1.3em; color: var(--teal); font-weight: 750; }
         .feedback-form button:disabled { cursor: wait; opacity: .65; }
-        .site-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 15px; padding: 24px 0 36px; border-top: 1px solid var(--line); color: var(--muted); font-size: .72rem; }
-        .site-footer a { color: var(--teal); font-weight: 750; }
 
         @media (max-width: 900px) {
             .hero { grid-template-columns: minmax(0, 1fr) minmax(260px, .8fr); gap: 25px; }
@@ -195,6 +193,7 @@
             .doc-step { opacity: 1; transform: none; }
         }
     </style>
+    <link rel="stylesheet" href="site-footer.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -356,10 +355,17 @@
     </section>
 </main>
 
-<footer class="wrap site-footer">
-    <span>Writer’s Lab · Practice for technical writers</span>
-    <a href="index.html">Sneha Pandey’s portfolio</a>
-</footer>
+<div class="sp-footer-wrap">
+    <footer class="sp-footer">
+        <span>© 2026 Sneha Pandey</span>
+        <nav class="sp-footer-links" aria-label="Footer">
+            <a href="privacy.html">Privacy</a>
+            <a href="terms.html">Terms</a>
+            <a href="https://www.linkedin.com/in/sneha-pandey-technical-writer/" target="_blank" rel="noopener noreferrer" aria-label="Sneha Pandey on LinkedIn"><img src="linkedin.png" alt="" width="20" height="20"></a>
+            <a href="https://github.com/snehap16" target="_blank" rel="noopener noreferrer" aria-label="Sneha Pandey on GitHub"><img class="sp-github" src="github.png" alt="" width="20" height="20"></a>
+        </nav>
+    </footer>
+</div>
 <script>
 const feedbackForm = document.getElementById("feedback-form");
 const feedbackStatus = document.getElementById("feedback-status");

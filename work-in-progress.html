@@ -260,6 +260,7 @@
             to { transform: translateY(-420px) rotate(25deg); }
         }
     </style>
+    <link rel="stylesheet" href="site-footer.css">
 </head>
 <body>
     <div class="page">
@@ -287,8 +288,17 @@
                 <div class="arena" id="arena"></div>
             </section>
 
-            <p class="footer-note">© <span id="year"></span> Sneha Pandey</p>
         </main>
+
+        <footer class="sp-footer">
+            <span>© 2026 Sneha Pandey</span>
+            <nav class="sp-footer-links" aria-label="Footer">
+                <a href="privacy.html">Privacy</a>
+                <a href="terms.html">Terms</a>
+                <a href="https://www.linkedin.com/in/sneha-pandey-technical-writer/" target="_blank" rel="noopener noreferrer" aria-label="Sneha Pandey on LinkedIn"><img src="linkedin.png" alt="" width="20" height="20"></a>
+                <a href="https://github.com/snehap16" target="_blank" rel="noopener noreferrer" aria-label="Sneha Pandey on GitHub"><img class="sp-github" src="github.png" alt="" width="20" height="20"></a>
+            </nav>
+        </footer>
     </div>
 
     <script>
@@ -297,8 +307,6 @@
         const icons = ["💡", "✏️", "✨", "📖", "🎨", "🚀"];
         const colors = ["#d3e963", "#f9b3a3", "#bfe0d8", "#f9f8c5"];
         let score = 0;
-
-        document.getElementById("year").textContent = new Date().getFullYear();
 
         function spawn() {
             if (document.hidden) return;
