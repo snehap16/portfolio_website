@@ -22,7 +22,7 @@ function writingVerdict(outcomes) {
     const score = semantic.length ? semantic.filter((check) => check.passed).length / semantic.length * 100 : 100;
     const failed = checks.filter((check) => !check.passed);
     if (failed.some((check) => check.category === "semantic" && check.critical) || score <= 85) {
-        return { id: "ti", label: "Technical Inaccuracy (TI)", score, message: "Restore any missing key details and raise the semantic score above 85%." };
+        return { id: "ti", label: "Technical Inaccuracy (TI)", score, message: "Restore any missing key details and raise the content-check score above 85%." };
     }
     if (failed.some((check) => check.category === "style")) {
         return { id: "sv", label: "Style Violation (SV)", score, message: "Revise the answer to pass the writing-style checks." };
@@ -33,7 +33,7 @@ function writingVerdict(outcomes) {
     if (failed.some((check) => check.category === "structure")) {
         return { id: "se", label: "Structure Error (SE)", score, message: "Fix the required sections, formatting, or list structure." };
     }
-    return { id: "accepted", label: "Accepted", score, message: "All style checks passed and the semantic score is above 85%." };
+    return { id: "accepted", label: "Accepted", score, message: "The automated checks passed. Review the meaning and accuracy yourself, too." };
 }
 
 /* ---------- problems ---------- */
@@ -46,7 +46,7 @@ const PROBLEMS = [
         checks: [
             ["18 words or fewer", max(18)],
             ["Removes filler (“in order to”, “it is necessary”, “make use of”, “make a selection”)", hasNot(/in order to|it is necessary|make use of|make a selection|be able to/i)],
-            ["Still mentions selecting files", has(/select/i)],
+            ["Still mentions selecting files", (t) => /\bselect\w*\b/i.test(t) && /\bfiles?\b/i.test(t)],
             ["Still mentions export", has(/export/i)]
         ],
         model: "To export, select the files you want."
@@ -122,7 +122,7 @@ const PROBLEMS = [
         checks: [
             ["45 words or fewer", max(45)],
             ["Starts with a label (Warning, Caution or Important)", has(/warning|caution|important/i)],
-            ["States it is permanent", has(/permanent|cannot be undone|can(’|')?t be undone|irreversible/i)],
+            ["States project deletion is permanent", (t) => /\b(?:delet(?:e|es|ed|ing|ion)|remov(?:e|es|ed|ing|al))\b/i.test(t) && /\bprojects?\b/i.test(t) && /permanent|cannot be undone|can(’|')?t be undone|irreversible/i.test(t)],
             ["Suggests a backup or export", has(/back ?up|export|download|copy/i)]
         ],
         model: "Warning: Deleting a project is permanent and cannot be undone. All files and settings are removed. Export your data before you delete."

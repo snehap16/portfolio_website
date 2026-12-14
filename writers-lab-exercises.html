@@ -62,6 +62,8 @@
         .progress { display: flex; align-items: center; gap: 12px; font-size: .82rem; font-weight: 700; }
         .save-status { color: var(--good); font-size: .74rem; font-weight: 750; }
         .save-status.unsaved { color: #b5651d; }
+        .report-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; color: #9c3e30; font-size: .82rem; }
+        .report-status[hidden] { display: none; }
         .bar { width: 160px; height: 8px; overflow: hidden; border-radius: 99px; background: rgba(23, 60, 59, .12); }
         .bar span { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--coral); transition: width .4s ease; }
 
@@ -366,6 +368,11 @@
         </div>
     </div>
 
+    <div class="report-status" id="report-status" hidden>
+        <span id="report-message" role="status" aria-live="polite"></span>
+        <button type="button" class="btn" id="retry-reports">Retry notifications</button>
+    </div>
+
     <section class="onboard screen" id="onboard" hidden>
         <span class="eyebrow cat-tag">Practice for technical writers</span>
         <h1>Writers <em>Lab.</em></h1>
@@ -404,16 +411,16 @@
                 </li>
                 <li class="guide-step">
                     <span class="guide-number" aria-hidden="true">04</span>
-                    <div><h3>Review the block</h3><p>Submitted writing unlocks one possible answer at block review. Skipped and unanswered prompts stay locked until submitted; quizzes show the correct answer and explanation.</p></div>
+                    <div><h3>Review the block</h3><p>After the last question, see your score and choose to review, retry, or save. Submitted writing unlocks one possible answer at block review. Skipped and unanswered prompts stay locked until submitted; quizzes show the correct answer and explanation.</p></div>
                 </li>
             </ol>
-            <p class="guide-note">Each writing prompt has a Constraints box with its audience, format, style guidance, limits, and checks. Use Save progress to keep your work; unsaved work is cleared when you leave or reload. Block cards show counts from your latest save. Try this block again clears the block and, for blocks with more than 12 questions, draws a fresh random set of 10. Each page has its own link, so you can bookmark or share your place.</p>
+            <p class="guide-note">Each writing prompt has a Constraints box with its audience, format, style guidance, limits, and checks. The checks use simple rules and cannot guarantee that an answer is accurate or complete. Use Save progress to keep your work; unsaved work is cleared when you leave or reload. Block cards show counts from your latest save. Try this block again clears the block and, for blocks with more than 12 questions, draws a fresh random set of 10. Each page has its own link, so you can bookmark or share your place.</p>
             <details class="guide-verdicts">
                 <summary>See the writing verdict rules</summary>
                 <dl class="guide-verdict-list">
-                    <div><dt>Accepted</dt><dd>Passes the style checks and scores above 85% on the semantic rubric.</dd></div>
+                    <div><dt>Accepted</dt><dd>Passes the style checks and scores above 85% on the automated content checks.</dd></div>
                     <div><dt>Style Violation (SV)</dt><dd>Misses a deterministic style-guide rule.</dd></div>
-                    <div><dt>Technical Inaccuracy (TI)</dt><dd>Misses a critical fact or scores 85% or below semantically.</dd></div>
+                    <div><dt>Technical Inaccuracy (TI)</dt><dd>Fails a critical content check or scores 85% or below on content checks.</dd></div>
                     <div><dt>Scope/Limit Exceeded (SLE)</dt><dd>Exceeds a word or sentence-length limit.</dd></div>
                     <div><dt>Structure Error (SE)</dt><dd>Misses required sections or formatting.</dd></div>
                 </dl>
@@ -475,6 +482,7 @@
             <div class="score-actions">
                 <button type="button" class="btn primary" id="score-review">Review answers</button>
                 <button type="button" class="btn" id="score-retry">Try this block again</button>
+                <button type="button" class="btn" id="save-progress-score">Save progress</button>
             </div>
         </div>
     </section>
@@ -624,15 +632,55 @@ function drawFreshSet() {
 }
 
 /* ---------- learner identity and result reporting ---------- */
-const FORM_ENDPOINT = "https://formsubmit.co/ajax/pingme@snehapandey.com";
+const FORM_ENDPOINT = "https://api.web3forms.com/submit";
+const FORM_ACCESS_KEY = "1fe5d918-b0c0-4b81-a143-678c63850464";
 let learner = store.get("wl-learner", null);
 if (!isRecord(learner) || !learner.name || !learner.email) learner = null;
 const reported = new Set();
+const failedReports = [];
+let retryingReports = false;
+let activeReportSends = 0;
+
+async function sendReport(body) {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
+    activeReportSends++;
+    updateReportStatus();
+    try {
+        const response = await fetch(FORM_ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify(body),
+            keepalive: true,
+            signal: controller.signal
+        });
+        const result = await response.json();
+        if (!response.ok || result.success !== true) {
+            throw new Error(result.message || result.body?.message || "The notification service rejected the submission.");
+        }
+    } finally {
+        clearTimeout(timeout);
+        activeReportSends--;
+        updateReportStatus();
+    }
+}
+
+function updateReportStatus() {
+    $("report-status").hidden = !failedReports.length && !retryingReports && !activeReportSends;
+    $("report-message").textContent = retryingReports
+        ? "Retrying practice notifications…"
+        : failedReports.length
+            ? "A practice notification could not be confirmed. Use Save progress to save on this browser. Retry before leaving; a retry may send a duplicate."
+            : "Sending practice notification…";
+    $("retry-reports").hidden = !failedReports.length;
+    $("retry-reports").disabled = retryingReports;
+}
+
 function reportEvent(event, details = {}) {
     if (!learner) return;
     const body = {
-        _subject: `Writer's Lab: ${event} - ${learner.name}`,
-        _template: "table",
+        access_key: FORM_ACCESS_KEY,
+        subject: `Writer's Lab: ${event} - ${learner.name}`,
         event,
         name: learner.name,
         email: learner.email,
@@ -642,12 +690,11 @@ function reportEvent(event, details = {}) {
         page: location.href,
         ...details
     };
-    fetch(FORM_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify(body),
-        keepalive: true
-    }).catch(() => { /* reporting is best effort */ });
+    sendReport(body).catch((error) => {
+        console.error("Writer's Lab notification could not be confirmed.", error);
+        failedReports.push(body);
+        updateReportStatus();
+    });
 }
 let gateNext = null;
 function requireLearner(next) {
@@ -673,6 +720,23 @@ function renderLearnerLine() {
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+
+$("retry-reports").addEventListener("click", async () => {
+    if (retryingReports) return;
+    retryingReports = true;
+    const pending = failedReports.splice(0);
+    updateReportStatus();
+    for (const body of pending) {
+        try {
+            await sendReport(body);
+        } catch (error) {
+            console.error("Writer's Lab notification retry could not be confirmed.", error);
+            failedReports.push(body);
+        }
+    }
+    retryingReports = false;
+    updateReportStatus();
+});
 
 function updateScore() {
     const scoped = PROBLEMS.filter(matchesExp);
@@ -729,13 +793,13 @@ function saveProgress() {
         localStorage.setItem("wl-saved-progress", JSON.stringify(snapshot));
     } catch (error) {
         console.error("Writers Lab progress could not be saved.", error);
-        setSaveStatus("Could not save progress. Check browser storage.");
+        setSaveStatus("Could not save progress. Check browser storage and available space, then try again.", 0, true);
         return;
     }
     savedProgress = snapshot;
     hasUnsavedChanges = false;
     if (currentScreen === "blocks") showBlocks();
-    setSaveStatus("Progress saved.", 2500);
+    setSaveStatus("Progress saved on this browser.", 2500);
 }
 
 function renderList() {
@@ -835,7 +899,7 @@ function applyRoute() {
         const view = params.get("view");
         if (view && learner) {
             selectBlock(pattern);
-            if (blockProblems().some((p) => blockResults[p.id])) {
+            if (blockProblems().some((p) => blockResults[p.id] || skipped[p.id])) {
                 if (view === "score") showFinalScore(); else showBlockReview();
                 return;
             }
@@ -954,17 +1018,22 @@ const startedThisVisit = new Set();
 function startPractice(pattern, restart = false, questionId = null) {
     selectBlock(pattern);
     if (restart) {
-        blockProblems().forEach((p) => {
+        allBlockProblems().forEach((p) => {
+            delete solved[p.id];
             delete blockResults[p.id];
             delete skipped[p.id];
             delete drafts[p.id];
+            delete hintUsed[p.id];
         });
+        for (const key of reported) {
+            if (key.startsWith(`${blockKey()}|`)) reported.delete(key);
+        }
         drawFreshSet();
         markUnsaved();
     }
     const problems = blockProblems();
     const nextProblem = problems.find((p) => !blockResults[p.id] && !skipped[p.id]);
-    if (!restart && !questionId && problems.length && !nextProblem) { showBlockReview(); return; }
+    if (!restart && !questionId && problems.length && !nextProblem) { showFinalScore(); return; }
     const requested = problems.find((p) => p.id === questionId);
     activeId = (requested || nextProblem || problems[0]).id;
     if (restart || (!startedThisVisit.has(blockKey()) && !problems.some((p) => blockResults[p.id]))) {
@@ -980,8 +1049,8 @@ function startPractice(pattern, restart = false, questionId = null) {
 let currentScreen = "exp";
 
 $("nav-back").addEventListener("click", () => {
-    if (currentScreen === "final-score") showScreen("review");
-    else if (currentScreen === "practice" || currentScreen === "review") showBlocks();
+    if (currentScreen === "review") showFinalScore();
+    else if (currentScreen === "practice" || currentScreen === "final-score") showBlocks();
     else if (currentScreen === "blocks") showLevel();
     else if (currentScreen === "level") showExperience();
     else if (document.referrer && history.length > 1) history.back();
@@ -989,7 +1058,7 @@ $("nav-back").addEventListener("click", () => {
 });
 
 $("change-block").addEventListener("click", showBlocks);
-["save-progress-onboard", "save-progress-practice", "save-progress-review"]
+["save-progress-onboard", "save-progress-practice", "save-progress-review", "save-progress-score"]
     .forEach((id) => $(id).addEventListener("click", saveProgress));
 
 function showBlockReview() {
@@ -1031,11 +1100,11 @@ function showBlockReview() {
     showScreen("review");
 }
 $("retry-block").addEventListener("click", () => startPractice(activePattern, true));
-$("final-score-button").addEventListener("click", showFinalScore);
-$("score-review").addEventListener("click", () => showScreen("review"));
+$("final-score-button").addEventListener("click", () => showFinalScore());
+$("score-review").addEventListener("click", showBlockReview);
 $("score-retry").addEventListener("click", () => startPractice(activePattern, true));
 
-function showFinalScore() {
+function showFinalScore(reportCompletion = false) {
     const problems = blockProblems();
     const earned = problems.reduce((total, p) => total + earnedPoints(p), 0);
     const maximum = problems.reduce((total, p) => total + pts(p), 0);
@@ -1049,7 +1118,7 @@ function showFinalScore() {
     };
     const [title, message] = verdicts[tier];
     const reportKey = `${blockKey()}|${earned}/${maximum}|${problems.filter((p) => blockResults[p.id]).length}`;
-    if (!reported.has(reportKey)) {
+    if (reportCompletion && !reported.has(reportKey)) {
         reported.add(reportKey);
         reportEvent("Block completed", {
             score: `${earned} / ${maximum} points`,
@@ -1217,7 +1286,7 @@ function renderWork() {
             ];
             const verdict = writingVerdict(outcomes);
             pass = verdict.id === "accepted";
-            blockResults[p.id] = { passed: pass, label: `${verdict.label} · ${verdict.score.toFixed(0)}% semantic` };
+            blockResults[p.id] = { passed: pass, label: `${verdict.label} · ${verdict.score.toFixed(0)}% content checks` };
             markUnsaved();
             outcomes.forEach(([label, ok]) => {
                 const li = el("li", ok ? "ok" : "no");
@@ -1226,7 +1295,7 @@ function renderWork() {
             });
             const score = `${verdict.score.toFixed(0)}%`;
             const earned = `${awardedPoints(p)} points${hintUsed[p.id] ? " with the hint" : ""}`;
-            const title = verdict.id === "accepted" && !solved[p.id] ? `${verdict.label} — ${score} semantic score. You earned ${earned}.` : `${verdict.label} — ${score} semantic score.`;
+            const title = verdict.id === "accepted" && !solved[p.id] ? `${verdict.label} — ${score} content checks passed. You earned ${earned}.` : `${verdict.label} — ${score} content checks passed.`;
             const banner = el("div", `banner verdict ${verdict.id}`);
             banner.append(el("strong", "", title), el("div", "", verdict.message));
             results.appendChild(banner);
@@ -1266,16 +1335,16 @@ function renderWork() {
             run.textContent = "Answer submitted";
             host.querySelectorAll('input[name="choice"]').forEach((input) => { input.disabled = true; });
         }
-        if (pass) {
+        if (pass || isLast) {
             if (p.type === "write") {
                 run.disabled = true;
                 reset.disabled = true;
                 hint.disabled = true;
             }
-            results.appendChild(el("p", "advance-note", isLast ? "Opening block review…" : "Moving on automatically…"));
+            results.appendChild(el("p", "advance-note", isLast ? "Opening your final score…" : "Moving on automatically…"));
             advanceTimer = window.setTimeout(() => {
                 advanceTimer = null;
-                if (isLast) { showBlockReview(); return; }
+                if (isLast) { showFinalScore(true); return; }
                 activeId = list0[pos + 1].id;
                 renderList();
                 renderWork();
@@ -1310,7 +1379,7 @@ function renderWork() {
             skipped[p.id] = true;
             markUnsaved();
         }
-        if (isLast) { showBlockReview(); return; }
+        if (isLast) { showFinalScore(true); return; }
         activeId = list0[pos + 1].id;
         renderList();
         renderWork();
@@ -1325,6 +1394,7 @@ function renderWork() {
         delete drafts[p.id];
         delete blockResults[p.id];
         delete skipped[p.id];
+        delete solved[p.id];
         markUnsaved();
         renderList();
         renderWork();
@@ -1341,7 +1411,7 @@ $("quick-session-toggle").addEventListener("click", () => {
 });
 
 window.addEventListener("beforeunload", (event) => {
-    if (!hasUnsavedChanges) return;
+    if (!hasUnsavedChanges && !failedReports.length && !retryingReports && !activeReportSends) return;
     event.preventDefault();
     event.returnValue = "";
 });
