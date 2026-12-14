@@ -171,10 +171,7 @@
         }
         .button:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(23, 60, 59, .14); background: #0e3938; }
         .button .arrow { color: var(--coral); font-size: 1.05rem; }
-        .button:disabled { cursor: wait; opacity: .65; }
-
-        .form-note, .form-status { margin: 0; color: var(--muted); font-size: .73rem; }
-        .form-status { min-height: 1.3em; color: var(--teal); font-weight: 750; }
+        .form-note { margin: 0; color: var(--muted); font-size: .73rem; }
 
         /* Right Column: Personal Note & FAQ */
         .side-stack { display: grid; gap: 22px; }
@@ -243,9 +240,10 @@
             </div>
         </div>
 
-        <form class="apply-form" id="mentorship-form" action="https://formsubmit.co/ajax/pingme@snehapandey.com" method="POST">
+        <form class="apply-form" id="mentorship-form" action="https://formsubmit.co/pingme@snehapandey.com" method="POST">
             <input type="hidden" name="_subject" value="Technical Writing Mentorship Call Request">
             <input type="hidden" name="_template" value="table">
+            <input type="hidden" name="_autoresponse" value="Thanks for requesting a technical writing mentorship call! I’ve received your request and will reply by email to schedule our call.">
 
             <div class="field-row">
                 <div class="field">
@@ -285,7 +283,7 @@
 
             <div class="field">
                 <label for="mentee-sample">Link to anything you’d like me to see <span>(optional)</span></label>
-                <input id="mentee-sample" name="sample_url" type="url" placeholder="https://docs.google.com/… or LinkedIn / GitHub">
+                <input id="mentee-sample" name="sample_url" type="text" inputmode="url" placeholder="docs.google.com/… or LinkedIn / GitHub URL">
             </div>
 
             <div class="field">
@@ -294,8 +292,7 @@
             </div>
 
             <button class="button" type="submit">Send request <span class="arrow" aria-hidden="true">↗</span></button>
-            <p class="form-note">Sent to pingme@snehapandey.com via FormSubmit. I’ll reply by email to schedule our call.</p>
-            <p class="form-status" id="mentorship-status" role="status" aria-live="polite"></p>
+            <p class="form-note">You’ll complete verification on FormSubmit and receive a confirmation email. I’ll reply separately to schedule our call.</p>
         </form>
     </section>
 
@@ -360,34 +357,27 @@ if (topicParam) {
     }
 }
 
-const mentorshipForm = document.getElementById("mentorship-form");
-const mentorshipStatus = document.getElementById("mentorship-status");
+const sampleInput = document.getElementById("mentee-sample");
+sampleInput.addEventListener("input", () => sampleInput.setCustomValidity(""));
 
-mentorshipForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const submitButton = mentorshipForm.querySelector('button[type="submit"]');
-    submitButton.disabled = true;
-    mentorshipStatus.textContent = "Sending your request…";
+document.getElementById("mentorship-form").addEventListener("submit", (event) => {
+    const value = sampleInput.value.trim();
+    if (!value) {
+        sampleInput.value = "";
+        return;
+    }
+
     try {
-        const response = await fetch("https://formsubmit.co/ajax/pingme@snehapandey.com", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            },
-            body: JSON.stringify(Object.fromEntries(new FormData(mentorshipForm)))
-        });
-        const result = await response.json();
-        if (!response.ok || !result.success) {
-            throw new Error(result.message || "The request service rejected the submission.");
+        const url = new URL(value.includes("://") ? value : `https://${value}`);
+        if ((url.protocol !== "http:" && url.protocol !== "https:") || url.hostname.includes("%")) {
+            throw new TypeError("Invalid web address");
         }
-        mentorshipForm.reset();
-        mentorshipStatus.textContent = "Request sent! Thanks for reaching out. I’ll reply by email to schedule your call.";
+        sampleInput.value = url.href;
     } catch (error) {
-        console.error("Mentorship request could not be submitted.", error);
-        mentorshipStatus.textContent = "We couldn’t send your request right now. Please try again in a moment.";
-    } finally {
-        submitButton.disabled = false;
+        if (!(error instanceof TypeError)) throw error;
+        event.preventDefault();
+        sampleInput.setCustomValidity("Please enter a valid web address, such as example.com.");
+        sampleInput.reportValidity();
     }
 });
 </script>
