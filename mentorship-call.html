@@ -135,43 +135,16 @@
             100% { transform: scale(1.38); opacity: 0; }
         }
 
-        .apply-form { display: grid; gap: 16px; }
-        .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .field { display: grid; gap: 6px; }
-        .field label, .field-label { font-size: .76rem; font-weight: 800; color: var(--text); }
-        .field label span { color: var(--muted); font-weight: 500; }
-        .field input, .field select, .field textarea {
-            width: 100%; padding: 11px 13px; border: 1px solid var(--line); border-radius: 12px;
-            background: #fffefa; color: var(--text); font: inherit; font-size: .86rem;
-        }
-        .field textarea { min-height: 118px; resize: vertical; }
-        .field input:focus, .field select:focus, .field textarea:focus {
-            outline: 3px solid rgba(244, 126, 99, .3); border-color: var(--coral);
-        }
-
-        .pill-radios { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .pill-radio { position: relative; }
-        .pill-radio input { position: absolute; opacity: 0; pointer-events: none; }
-        .pill-radio label {
-            display: flex; align-items: center; justify-content: center; gap: 8px;
-            min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px;
-            background: #fffefa; color: var(--muted); font-size: .8rem; font-weight: 750; cursor: pointer;
-            transition: background .2s ease, color .2s ease, border-color .2s ease;
-        }
-        .pill-radio input:checked + label {
-            border-color: var(--teal); background: rgba(211, 233, 99, .48); color: var(--teal); font-weight: 850;
-        }
-        .pill-radio input:focus-visible + label { outline: 3px solid var(--coral); outline-offset: 2px; }
-
         .button {
             display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 10px;
             padding: 12px 22px; border: 1px solid var(--teal); border-radius: 999px;
             background: var(--teal); color: var(--surface); font: inherit; font-size: .85rem; font-weight: 800;
-            cursor: pointer; transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+            text-decoration: none; cursor: pointer; transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
         }
         .button:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(23, 60, 59, .14); background: #0e3938; }
         .button .arrow { color: var(--coral); font-size: 1.05rem; }
-        .form-note { margin: 0; color: var(--muted); font-size: .73rem; }
+        .form-intro { color: var(--muted); font-size: .9rem; }
+        .form-note { margin: 16px 0 0; color: var(--muted); font-size: .75rem; }
 
         /* Right Column: Personal Note & FAQ */
         .side-stack { display: grid; gap: 22px; }
@@ -207,7 +180,6 @@
         }
         @media (max-width: 600px) {
             .wrap { width: min(100% - 28px, 1040px); }
-            .field-row, .pill-radios { grid-template-columns: 1fr; }
             .ring-badge { display: none; }
         }
         @media (prefers-reduced-motion: reduce) {
@@ -240,61 +212,9 @@
             </div>
         </div>
 
-        <form class="apply-form" id="mentorship-form" action="https://formsubmit.co/pingme@snehapandey.com" method="POST">
-            <input type="hidden" name="_subject" value="Technical Writing Mentorship Call Request">
-            <input type="hidden" name="_template" value="table">
-            <input type="hidden" name="_next" value="https://snehapandey.com/mentorship-thank-you.html">
-            <input type="hidden" name="_autoresponse" value="Thanks for requesting a technical writing mentorship call! I’ve received your request and will reply by email to schedule our call. Please allow up to 48 hours for my reply.">
-
-            <div class="field-row">
-                <div class="field">
-                    <label for="mentee-name">Your name</label>
-                    <input id="mentee-name" name="name" required autocomplete="name" placeholder="Jane Doe">
-                </div>
-                <div class="field">
-                    <label for="mentee-email">Email address</label>
-                    <input id="mentee-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com">
-                </div>
-            </div>
-
-            <div class="field">
-                <span class="field-label">Preferred call length</span>
-                <div class="pill-radios">
-                    <div class="pill-radio">
-                        <input type="radio" id="len-15" name="call_length" value="15 minutes" checked>
-                        <label for="len-15">15 minutes (quick chat)</label>
-                    </div>
-                    <div class="pill-radio">
-                        <input type="radio" id="len-30" name="call_length" value="30 minutes">
-                        <label for="len-30">30 minutes (deeper session)</label>
-                    </div>
-                </div>
-            </div>
-
-            <div class="field">
-                <label for="mentee-track">What would you like to talk about? <span>(optional)</span></label>
-                <select id="mentee-track" name="track">
-                    <option value="" selected>Anything / not sure yet</option>
-                    <option value="Getting started in technical writing">Getting started in technical writing</option>
-                    <option value="Creating drafts together">Creating drafts together</option>
-                    <option value="Using AI efficiently for documentation">Using AI efficiently for documentation</option>
-                    <option value="Building first writing samples">Building first writing samples</option>
-                </select>
-            </div>
-
-            <div class="field">
-                <label for="mentee-sample">Link to anything you’d like me to see <span>(optional)</span></label>
-                <input id="mentee-sample" name="sample_url" type="text" inputmode="url" placeholder="docs.google.com/… or LinkedIn / GitHub URL">
-            </div>
-
-            <div class="field">
-                <label for="mentee-goals">Your questions &amp; background</label>
-                <textarea id="mentee-goals" name="goals" required maxlength="5000" placeholder="Share a bit about yourself and what you’d like to ask or work on…"></textarea>
-            </div>
-
-            <button class="button" type="submit">Send request <span class="arrow" aria-hidden="true">↗</span></button>
-            <p class="form-note">You’ll complete verification on FormSubmit before returning to a thank-you page. My email reply may take up to 48 hours.</p>
-        </form>
+        <p class="form-intro">Tell me a little about yourself and what you’d like to discuss. The request form opens in Google Forms.</p>
+        <a class="button" id="mentorship-form-link" href="https://docs.google.com/forms/d/e/1FAIpQLScfB-gXb3PXzJYqXPjBFqObaK-hfrMRFTzzTMseosO-Vok_8g/viewform">Open the request form <span class="arrow" aria-hidden="true">↗</span></a>
+        <p class="form-note">Google will email you a copy of your response. Please allow up to 48 hours for my reply.</p>
     </section>
 
     <aside class="side-stack" aria-label="What to expect and FAQ">
@@ -339,48 +259,20 @@
 
 <script>
 const params = new URLSearchParams(window.location.search);
-const durationParam = params.get("duration");
+const formLink = document.getElementById("mentorship-form-link");
+const formUrl = new URL(formLink.href);
 const topicParam = params.get("topic");
+const topics = [
+    "Getting started in technical writing",
+    "Creating drafts together",
+    "Using AI efficiently for documentation",
+    "Building first writing samples"
+];
 
-if (durationParam === "30") {
-    document.getElementById("len-30").checked = true;
-} else if (durationParam === "15") {
-    document.getElementById("len-15").checked = true;
-}
-
-if (topicParam) {
-    const trackSelect = document.getElementById("mentee-track");
-    for (const option of trackSelect.options) {
-        if (option.value === topicParam) {
-            trackSelect.value = topicParam;
-            break;
-        }
-    }
-}
-
-const sampleInput = document.getElementById("mentee-sample");
-sampleInput.addEventListener("input", () => sampleInput.setCustomValidity(""));
-
-document.getElementById("mentorship-form").addEventListener("submit", (event) => {
-    const value = sampleInput.value.trim();
-    if (!value) {
-        sampleInput.value = "";
-        return;
-    }
-
-    try {
-        const url = new URL(value.includes("://") ? value : `https://${value}`);
-        if ((url.protocol !== "http:" && url.protocol !== "https:") || url.hostname.includes("%")) {
-            throw new TypeError("Invalid web address");
-        }
-        sampleInput.value = url.href;
-    } catch (error) {
-        if (!(error instanceof TypeError)) throw error;
-        event.preventDefault();
-        sampleInput.setCustomValidity("Please enter a valid web address, such as example.com.");
-        sampleInput.reportValidity();
-    }
-});
+formUrl.searchParams.set("usp", "pp_url");
+formUrl.searchParams.set("entry.1832988438", params.get("duration") === "30" ? "30 minutes (deeper session)" : "15 minutes (quick chat)");
+if (topics.includes(topicParam)) formUrl.searchParams.set("entry.632142497", topicParam);
+formLink.href = formUrl.href;
 </script>
 </body>
 </html>
