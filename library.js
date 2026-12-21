@@ -3,6 +3,7 @@
     const suggestedShelf = document.querySelector("#suggested-books");
     const fallback = document.querySelector("#library-fallback");
     const bookcase = document.querySelector("#library-bookcase");
+    const doors = document.querySelector("#bookcase-doors");
     const doorToggle = document.querySelector("#library-door-toggle");
     const rightDoorToggle = document.querySelector("#library-door-toggle-right");
     const doorAction = document.querySelector("#library-door-action");
@@ -61,7 +62,7 @@
 
     fallback.hidden = true;
 
-    if (bookcase && doorToggle && rightDoorToggle && doorAction) {
+    if (bookcase && doors && doorToggle && rightDoorToggle && doorAction) {
         let interacted = false;
         const knobs = [doorToggle, rightDoorToggle];
         const setBookcaseOpen = (isOpen) => {
@@ -71,9 +72,10 @@
             if (isOpen) doorAction.hidden = false;
             if (isOpen && knobs.includes(document.activeElement)) doorAction.focus();
             for (const knob of knobs) {
-                knob.hidden = isOpen;
+                knob.disabled = isOpen;
                 knob.setAttribute("aria-expanded", String(isOpen));
             }
+            doors.setAttribute("aria-hidden", String(isOpen));
             if (!isOpen && document.activeElement === doorAction) doorToggle.focus();
             doorAction.hidden = !isOpen;
             doorAction.setAttribute("aria-expanded", String(isOpen));

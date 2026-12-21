@@ -227,7 +227,7 @@ test("a book without a catalog cover shows the fallback without a broken image r
 
 test("library bookcase doors open and toggle cleanly", () => {
     const elements = Object.fromEntries(
-        ["#personal-books", "#suggested-books", "#library-fallback", "#library-bookcase", "#library-door-toggle", "#library-door-toggle-right", "#library-door-action"]
+        ["#personal-books", "#suggested-books", "#library-fallback", "#library-bookcase", "#bookcase-doors", "#library-door-toggle", "#library-door-toggle-right", "#library-door-action"]
             .map((id) => {
                 const el = node();
                 el.classes = new Set(id === "#library-bookcase" ? ["bookcase", "is-closed"] : []);
@@ -262,8 +262,9 @@ test("library bookcase doors open and toggle cleanly", () => {
     assert.equal(bookcase.classList.contains("is-open"), true);
     assert.equal(action.attributes["aria-expanded"], "true");
     assert.equal(action.hidden, false);
-    assert.equal(toggle.hidden, true);
-    assert.equal(rightToggle.hidden, true);
+    assert.equal(toggle.disabled, true);
+    assert.equal(rightToggle.disabled, true);
+    assert.equal(elements["#bookcase-doors"].attributes["aria-hidden"], "true");
     assert.equal(elements["#personal-books"].inert, false);
 
     action.click();
@@ -271,8 +272,9 @@ test("library bookcase doors open and toggle cleanly", () => {
     assert.equal(bookcase.classList.contains("is-open"), false);
     assert.equal(action.attributes["aria-expanded"], "false");
     assert.equal(action.hidden, true);
-    assert.equal(toggle.hidden, false);
-    assert.equal(rightToggle.hidden, false);
+    assert.equal(toggle.disabled, false);
+    assert.equal(rightToggle.disabled, false);
+    assert.equal(elements["#bookcase-doors"].attributes["aria-hidden"], "false");
     assert.equal(elements["#personal-books"].inert, true);
 
     rightToggle.click();

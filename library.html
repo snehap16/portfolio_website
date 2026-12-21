@@ -68,8 +68,8 @@
         .bookcase-door::after { position: absolute; top: 55px; left: 50%; width: 38px; height: 38px; border: 2px solid #d5b37a; border-radius: 50% 0 50% 0; box-shadow: inset 0 0 0 4px rgba(72, 43, 25, .45); transform: translateX(-50%) rotate(45deg); content: ""; }
         .bookcase-door-left { transform-origin: left center; border-right-width: 4px; }
         .bookcase-door-right { transform-origin: right center; border-left-width: 4px; }
-        .library-door-toggle { position: absolute; z-index: 7; top: 160px; right: calc(50% + 8px); width: 44px; height: 44px; padding: 0; border: 3px solid #8a602c; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff1b1, #d2a44c 50%, #80551f); box-shadow: 0 3px 8px rgba(0, 0, 0, .4), inset 0 0 0 2px rgba(255, 240, 182, .35); cursor: pointer; transition: opacity .3s ease, box-shadow .2s ease; }
-        .library-door-toggle-right { right: calc(50% - 52px); }
+        .library-door-toggle { position: absolute; z-index: 1; top: 152px; right: 12px; width: 44px; height: 44px; padding: 0; border: 3px solid #8a602c; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff1b1, #d2a44c 50%, #80551f); box-shadow: 0 3px 8px rgba(0, 0, 0, .4), inset 0 0 0 2px rgba(255, 240, 182, .35); cursor: pointer; transition: box-shadow .2s ease; }
+        .library-door-toggle-right { right: auto; left: 12px; }
         .library-door-toggle:hover { box-shadow: 0 3px 12px rgba(255, 222, 130, .75), inset 0 0 0 2px rgba(255, 240, 182, .5); }
         .bookcase.is-open .bookcase-door-left { transform: rotateY(-108deg); opacity: 0; }
         .bookcase.is-open .bookcase-door-right { transform: rotateY(108deg); opacity: 0; }
@@ -133,11 +133,13 @@
                     <button class="library-door-action" id="library-door-action" type="button" aria-expanded="true" aria-controls="personal-books" hidden>Close shelf</button>
                 </div>
                 <div class="bookcase-stage">
-                    <button class="library-door-toggle" id="library-door-toggle" type="button" aria-label="Open library doors" aria-expanded="false" aria-controls="personal-books" hidden></button>
-                    <button class="library-door-toggle library-door-toggle-right" id="library-door-toggle-right" type="button" aria-label="Open library doors" aria-expanded="false" aria-controls="personal-books" hidden></button>
-                    <div class="bookcase-doors" aria-hidden="true">
-                        <div class="bookcase-door bookcase-door-left"></div>
-                        <div class="bookcase-door bookcase-door-right"></div>
+                    <div class="bookcase-doors" id="bookcase-doors" aria-hidden="true">
+                        <div class="bookcase-door bookcase-door-left">
+                            <button class="library-door-toggle" id="library-door-toggle" type="button" aria-label="Open library doors" aria-expanded="false" aria-controls="personal-books" disabled></button>
+                        </div>
+                        <div class="bookcase-door bookcase-door-right">
+                            <button class="library-door-toggle library-door-toggle-right" id="library-door-toggle-right" type="button" aria-label="Open library doors" aria-expanded="false" aria-controls="personal-books" disabled></button>
+                        </div>
                     </div>
                     <ul class="shelf" id="personal-books" aria-label="Sneha’s books"></ul>
                 </div>
