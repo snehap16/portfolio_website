@@ -2,10 +2,21 @@
     const personalShelf = document.querySelector("#personal-books");
     const suggestedShelf = document.querySelector("#suggested-books");
     const fallback = document.querySelector("#library-fallback");
+    const bookcase = document.querySelector("#library-bookcase");
+    const doorToggle = document.querySelector("#library-door-toggle");
+    const rightDoorToggle = document.querySelector("#library-door-toggle-right");
+    const doorAction = document.querySelector("#library-door-action");
+
+    let personalIndex = 0;
+    let suggestedIndex = 0;
 
     for (const book of libraryBooks) {
         const item = document.createElement("li");
         item.className = "book";
+        const order = book.group === "personal" ? personalIndex++ : suggestedIndex++;
+        if (item.style && typeof item.style.setProperty === "function") {
+            item.style.setProperty("--book-index", String(Math.min(order, 18)));
+        }
 
         const link = document.createElement("a");
         link.className = "book-link";
@@ -49,4 +60,40 @@
     }
 
     fallback.hidden = true;
+
+    if (bookcase && doorToggle && rightDoorToggle && doorAction) {
+        let interacted = false;
+        const knobs = [doorToggle, rightDoorToggle];
+        const setBookcaseOpen = (isOpen) => {
+            bookcase.classList.toggle("is-open", isOpen);
+            bookcase.classList.toggle("is-closed", !isOpen);
+            personalShelf.inert = !isOpen;
+            if (isOpen) doorAction.hidden = false;
+            if (isOpen && knobs.includes(document.activeElement)) doorAction.focus();
+            for (const knob of knobs) {
+                knob.hidden = isOpen;
+                knob.setAttribute("aria-expanded", String(isOpen));
+            }
+            if (!isOpen && document.activeElement === doorAction) doorToggle.focus();
+            doorAction.hidden = !isOpen;
+            doorAction.setAttribute("aria-expanded", String(isOpen));
+        };
+
+        const toggleBookcase = () => {
+            interacted = true;
+            setBookcaseOpen(!bookcase.classList.contains("is-open"));
+        };
+        for (const button of [...knobs, doorAction]) button.addEventListener("click", toggleBookcase);
+        setBookcaseOpen(false);
+
+        if (typeof requestAnimationFrame === "function" && typeof setTimeout === "function") {
+            requestAnimationFrame(() => {
+                setTimeout(() => {
+                    if (!interacted) setBookcaseOpen(true);
+                }, 160);
+            });
+        } else {
+            setBookcaseOpen(true);
+        }
+    }
 })();

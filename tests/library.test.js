@@ -224,3 +224,61 @@ test("a book without a catalog cover shows the fallback without a broken image r
     assert.equal(unavailable.hidden, false);
     assert.equal(new URL(link.href).searchParams.get("k"), "Three of Hearts Sudha Nair");
 });
+
+test("library bookcase doors open and toggle cleanly", () => {
+    const elements = Object.fromEntries(
+        ["#personal-books", "#suggested-books", "#library-fallback", "#library-bookcase", "#library-door-toggle", "#library-door-toggle-right", "#library-door-action"]
+            .map((id) => {
+                const el = node();
+                el.classes = new Set(id === "#library-bookcase" ? ["bookcase", "is-closed"] : []);
+                el.classList = {
+                    toggle(cls, force) {
+                        if (force === undefined) {
+                            if (el.classes.has(cls)) { el.classes.delete(cls); return false; }
+                            el.classes.add(cls); return true;
+                        }
+                        if (force) el.classes.add(cls); else el.classes.delete(cls);
+                        return force;
+                    },
+                    contains: (cls) => el.classes.has(cls)
+                };
+                return [id, el];
+            })
+    );
+    const context = vm.createContext({
+        document: {
+            querySelector: (selector) => elements[selector],
+            createElement: node
+        },
+        URLSearchParams
+    });
+    for (const file of ["library-books.js", "library.js"]) {
+        vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), context);
+    }
+    const bookcase = elements["#library-bookcase"];
+    const toggle = elements["#library-door-toggle"];
+    const rightToggle = elements["#library-door-toggle-right"];
+    const action = elements["#library-door-action"];
+    assert.equal(bookcase.classList.contains("is-open"), true);
+    assert.equal(action.attributes["aria-expanded"], "true");
+    assert.equal(action.hidden, false);
+    assert.equal(toggle.hidden, true);
+    assert.equal(rightToggle.hidden, true);
+    assert.equal(elements["#personal-books"].inert, false);
+
+    action.click();
+    assert.equal(bookcase.classList.contains("is-closed"), true);
+    assert.equal(bookcase.classList.contains("is-open"), false);
+    assert.equal(action.attributes["aria-expanded"], "false");
+    assert.equal(action.hidden, true);
+    assert.equal(toggle.hidden, false);
+    assert.equal(rightToggle.hidden, false);
+    assert.equal(elements["#personal-books"].inert, true);
+
+    rightToggle.click();
+    assert.equal(bookcase.classList.contains("is-open"), true);
+    assert.equal(elements["#personal-books"].inert, false);
+    action.click();
+    toggle.click();
+    assert.equal(bookcase.classList.contains("is-open"), true);
+});

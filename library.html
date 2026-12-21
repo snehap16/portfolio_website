@@ -31,9 +31,8 @@
         h1 { max-width: 900px; margin: 20px 0 15px; font-size: clamp(3rem, 6vw, 5.6rem); letter-spacing: -.075em; line-height: .98; }
         h1 em { color: var(--lime); font-family: Georgia, serif; font-weight: 400; }
         .library-hero p { max-width: 620px; margin: 0; color: rgba(255, 253, 247, .8); font-size: 1rem; line-height: 1.7; }
-        .section-head { margin: 55px 0 22px; }
-        .section-head h2, .suggestions-title { margin: 10px 0; font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; letter-spacing: -.06em; line-height: 1.1; }
-        .section-head p, .library-note { max-width: 750px; margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.65; }
+        .suggestions-title { margin: 10px 0; font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; letter-spacing: -.06em; line-height: 1.1; }
+        .library-note { max-width: 750px; margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.65; }
         .shelf { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 25px 0; margin: 0; padding: 0; list-style: none; }
         .book { min-width: 0; }
         .book-cover { position: relative; display: flex; height: 220px; align-items: end; justify-content: center; padding: 15px 10px 0; border-bottom: 12px solid #a87b56; background: linear-gradient(180deg, #e9ddc9, #f8f2e5); box-shadow: 0 7px 0 #75513d; }
@@ -55,6 +54,45 @@
         .suggestions .shelf { margin-top: 25px; }
         .library-note { margin: 30px 0; }
         .library-note a { font-weight: 800; text-underline-offset: 3px; }
+        .bookcase { position: relative; margin-top: 55px; border: 10px solid #75513d; border-top-width: 18px; border-radius: 18px 18px 10px 10px; background: linear-gradient(180deg, #dfd0b8 0%, #ede3d1 100%); box-shadow: inset 0 10px 24px rgba(59, 38, 25, .18), 0 18px 36px rgba(23, 60, 59, .12); overflow: hidden; }
+        .bookcase-crown { display: flex; min-height: 60px; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px; border-bottom: 4px solid #634230; background: linear-gradient(180deg, #986d4c, #7d573f); color: #fff6e6; }
+        .bookcase-crown h2 { margin: 0; font-size: .75rem; font-weight: 850; letter-spacing: .16em; text-transform: uppercase; }
+        .library-door-action { flex: 0 0 auto; padding: 8px 13px; border: 1px solid #e8c98f; border-radius: 999px; background: #654331; color: #fff6e6; font: inherit; font-size: .72rem; font-weight: 800; cursor: pointer; }
+        .library-door-action:hover { background: #4e3225; }
+        .bookcase-stage { position: relative; padding: 22px 18px 28px; perspective: 1800px; }
+        .bookcase.is-closed .bookcase-stage { max-height: 380px; overflow: hidden; }
+        .bookcase-doors { position: absolute; inset: 0; z-index: 6; display: grid; grid-template-columns: 1fr 1fr; pointer-events: none; transform-style: preserve-3d; }
+        .bookcase.is-closed .bookcase-doors { pointer-events: auto; }
+        .bookcase-door { position: relative; border: 8px solid #654331; background: repeating-linear-gradient(90deg, transparent 0 38px, rgba(255, 238, 210, .035) 39px 40px), linear-gradient(135deg, #8e6345 0%, #744e37 55%, #5f3e2b 100%); box-shadow: inset 0 0 0 1px rgba(255, 240, 214, .18), inset 0 0 28px rgba(34, 19, 10, .35); transition: transform 1.05s cubic-bezier(.22, .85, .36, 1), opacity .45s ease .65s; backface-visibility: hidden; }
+        .bookcase-door::before { position: absolute; inset: 22px; border: 3px solid #b68b61; border-radius: 80px 80px 8px 8px; background: repeating-linear-gradient(180deg, rgba(45, 28, 19, .22) 0 4px, rgba(255, 236, 204, .07) 4px 8px, transparent 8px 360px); box-shadow: inset 0 0 0 8px rgba(70, 42, 27, .32), 0 0 0 4px rgba(71, 43, 28, .5); content: ""; }
+        .bookcase-door::after { position: absolute; top: 55px; left: 50%; width: 38px; height: 38px; border: 2px solid #d5b37a; border-radius: 50% 0 50% 0; box-shadow: inset 0 0 0 4px rgba(72, 43, 25, .45); transform: translateX(-50%) rotate(45deg); content: ""; }
+        .bookcase-door-left { transform-origin: left center; border-right-width: 4px; }
+        .bookcase-door-right { transform-origin: right center; border-left-width: 4px; }
+        .library-door-toggle { position: absolute; z-index: 7; top: 160px; right: calc(50% + 8px); width: 44px; height: 44px; padding: 0; border: 3px solid #8a602c; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff1b1, #d2a44c 50%, #80551f); box-shadow: 0 3px 8px rgba(0, 0, 0, .4), inset 0 0 0 2px rgba(255, 240, 182, .35); cursor: pointer; transition: opacity .3s ease, box-shadow .2s ease; }
+        .library-door-toggle-right { right: calc(50% - 52px); }
+        .library-door-toggle:hover { box-shadow: 0 3px 12px rgba(255, 222, 130, .75), inset 0 0 0 2px rgba(255, 240, 182, .5); }
+        .bookcase.is-open .bookcase-door-left { transform: rotateY(-108deg); opacity: 0; }
+        .bookcase.is-open .bookcase-door-right { transform: rotateY(108deg); opacity: 0; }
+        .bookcase.is-closed .bookcase-door { opacity: 1; transform: rotateY(0deg); transition: transform .85s cubic-bezier(.4, 0, .2, 1), opacity .2s ease; }
+        .book { opacity: 0; transform: translateY(14px); transition: opacity .5s ease, transform .55s cubic-bezier(.22, .85, .36, 1); transition-delay: calc(var(--book-index, 0) * 30ms + 220ms); }
+        .bookcase.is-open .book, .suggestions[open] .book { opacity: 1; transform: translateY(0); }
+        .book-cover { perspective: 900px; transform-style: preserve-3d; border-bottom: 13px solid #a87b56; background: linear-gradient(180deg, rgba(84, 54, 34, .16) 0%, rgba(248, 242, 229, .65) 55%, #f5ebd9 100%); box-shadow: inset 0 -3px 0 #c79c76, 0 7px 0 #75513d, 0 13px 16px rgba(52, 34, 22, .16); }
+        .book-cover img, .cover-unavailable { transform-origin: left center; transition: transform .38s cubic-bezier(.22, .85, .36, 1), filter .38s ease, box-shadow .38s ease; will-change: transform; }
+        .book-link:hover .book-cover img, .book-link:focus-visible .book-cover img,
+        .book-link:hover .cover-unavailable, .book-link:focus-visible .cover-unavailable { transform: translateY(-10px) translateZ(18px) rotateY(-24deg); box-shadow: 7px 6px 0 #f8f2e5, 9px 7px 0 #d5c7b2; filter: drop-shadow(10px 10px 10px rgba(23, 60, 59, .32)); }
+        .book-link h3 { transition: color .2s ease; }
+        .book-link:hover h3, .book-link:focus-visible h3 { color: var(--coral); }
+        .suggestions summary { transition: border-color .2s ease, box-shadow .2s ease; }
+        .suggestions summary:hover { border-color: var(--ink); box-shadow: 0 8px 20px rgba(23, 60, 59, .08); }
+        .suggestions summary::after { transition: transform .3s ease; }
+        .suggestions[open] summary::after { transform: rotate(180deg); }
+        .suggestions[open] .shelf { animation: shelfReveal .45s cubic-bezier(.22, .85, .36, 1); }
+        @keyframes shelfReveal { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        @media (prefers-reduced-motion: reduce) {
+            .bookcase-door, .book, .book-cover img, .cover-unavailable, .library-door-toggle, .suggestions summary::after, .suggestions[open] .shelf { transition: none !important; animation: none !important; }
+            .book { opacity: 1; transform: none; }
+            .bookcase.is-open .bookcase-doors { display: none; }
+        }
         @media (max-width: 1000px) { .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
         @media (max-width: 680px) {
             .shell { width: calc(100% - 28px); }
@@ -63,6 +101,8 @@
             .header-nav a { padding: 9px; font-size: .7rem; }
             .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .book-cover { height: 210px; }
+            .bookcase { border-width: 6px; border-top-width: 12px; }
+            .bookcase-stage { padding: 14px 10px 20px; }
             .suggestions { margin-top: 40px; }
         }
     </style>
@@ -86,13 +126,22 @@
             <p>Welcome to my bookish world! Honestly, this is just the trailer—there are so many books I can’t quite remember yet. I’ll keep adding them as they come back to me.</p>
         </section>
         <section id="my-shelf" aria-labelledby="my-shelf-title">
-            <div class="section-head">
-                <span class="eyebrow">On my shelf</span>
-                <h2 id="my-shelf-title">Stories I’ve read.</h2>
-                <p>A little collection of stories that have found their way onto my shelf.</p>
-            </div>
             <p id="library-fallback">The book list could not be loaded. Enable JavaScript or reload this page.</p>
-            <ul class="shelf" id="personal-books" aria-label="Sneha’s books"></ul>
+            <div class="bookcase is-closed" id="library-bookcase">
+                <div class="bookcase-crown">
+                    <h2 id="my-shelf-title">Welcome to my bookland</h2>
+                    <button class="library-door-action" id="library-door-action" type="button" aria-expanded="true" aria-controls="personal-books" hidden>Close shelf</button>
+                </div>
+                <div class="bookcase-stage">
+                    <button class="library-door-toggle" id="library-door-toggle" type="button" aria-label="Open library doors" aria-expanded="false" aria-controls="personal-books" hidden></button>
+                    <button class="library-door-toggle library-door-toggle-right" id="library-door-toggle-right" type="button" aria-label="Open library doors" aria-expanded="false" aria-controls="personal-books" hidden></button>
+                    <div class="bookcase-doors" aria-hidden="true">
+                        <div class="bookcase-door bookcase-door-left"></div>
+                        <div class="bookcase-door bookcase-door-right"></div>
+                    </div>
+                    <ul class="shelf" id="personal-books" aria-label="Sneha’s books"></ul>
+                </div>
+            </div>
         </section>
         <details class="suggestions">
             <summary>
