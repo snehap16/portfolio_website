@@ -94,6 +94,18 @@
             background: var(--surface);
             box-shadow: var(--shadow);
         }
+        .booking-sheet { grid-column: 1 / -1; }
+        .booking-sheet h2 { margin: 0 0 8px; font-size: 1.6rem; letter-spacing: -.04em; }
+        .booking-sheet p { color: var(--muted); font-size: .88rem; }
+        .booking-widget { min-width: 0; }
+        .booking-options {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 18px;
+            margin-top: 20px; padding-top: 20px; border-top: 1px dashed var(--line);
+        }
+        .booking-options img { width: 120px; height: 120px; padding: 6px; background: #fff; }
+        .booking-options p { margin: 0; }
+        .booking-options a { color: var(--teal); font-weight: 800; }
+        .request-intro { margin: 0 0 20px; color: var(--muted); font-size: .88rem; }
 
         .sheet-header {
             display: flex; align-items: center; justify-content: space-between; gap: 16px;
@@ -225,6 +237,17 @@
 </header>
 
 <main id="main" class="wrap call-layout">
+    <section class="request-sheet booking-sheet" aria-labelledby="booking-title">
+        <span class="sheet-eyebrow">Schedule online</span>
+        <h2 id="booking-title">Choose a time that works for you.</h2>
+        <p>Book an available time through Zoho Bookings, or send a request using the form below.</p>
+        <div class="booking-widget" id="inline-container"></div>
+        <div class="booking-options">
+            <img src="image.png" alt="QR code for Sneha's Zoho booking page" width="120" height="120">
+            <p>Scan to book on your phone, or <a href="https://snehapandey.zohobookings.in/507852000000029010" target="_blank" rel="noopener noreferrer">open the booking page</a> if the calendar doesn’t load.</p>
+        </div>
+    </section>
+
     <section class="request-sheet" aria-labelledby="call-title">
         <div class="sheet-header">
             <div>
@@ -238,6 +261,7 @@
             </div>
         </div>
 
+        <p class="request-intro">Prefer email? Send a request below. Submitting this form does not book a time.</p>
         <form class="apply-form" id="mentorship-form" action="https://api.web3forms.com/submit" method="POST">
             <input type="hidden" name="access_key" value="1fe5d918-b0c0-4b81-a143-678c63850464">
             <input type="hidden" name="subject" value="Technical Writing Mentorship Call Request">
@@ -335,6 +359,18 @@
     </footer>
 </div>
 
+<script src="https://bookings.nimbuspop.com/assets/embed.js"></script>
+<script>
+if (typeof Bookings !== "undefined") {
+    Bookings.inlineEmbed({
+        url: "https://snehapandey.zohobookings.in/portal-embed#/507852000000029010",
+        parent: "#inline-container",
+        height: "600px"
+    });
+    const bookingFrame = document.querySelector("#inline-container iframe");
+    if (bookingFrame) bookingFrame.title = "Book a mentorship call with Zoho Bookings";
+}
+</script>
 <script>
 const params = new URLSearchParams(window.location.search);
 const durationParam = params.get("duration");

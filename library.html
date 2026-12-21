@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f2e7">
+    <meta name="description" content="Explore Sneha's virtual library, with favorite titles and more stories to discover.">
+    <link rel="canonical" href="https://snehapandey.com/library">
+    <title>Sneha’s Virtual Library</title>
+    <style>
+        :root { color-scheme: light; --page: #f7f2e7; --paper: #fffdf7; --ink: #173c3b; --muted: #526a64; --line: rgba(23, 60, 59, .18); --coral: #f47e63; --lime: #d3e963; font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif; color: var(--ink); background: var(--page); }
+        *, *::before, *::after { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body { min-width: 320px; margin: 0; background: radial-gradient(rgba(23, 60, 59, .055) .8px, transparent .8px), var(--page); background-size: 19px 19px; }
+        a { color: inherit; }
+        :focus-visible { outline: 3px solid var(--coral); outline-offset: 4px; }
+        .skip-link { position: fixed; z-index: 20; top: 10px; left: 10px; transform: translateY(-160%); padding: 10px 14px; border-radius: 10px; background: var(--lime); font-weight: 800; }
+        .skip-link:focus { transform: translateY(0); }
+        .shell { width: min(1380px, calc(100% - 64px)); margin: 0 auto; }
+        .site-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; }
+        .wordmark { display: inline-flex; align-items: center; gap: 11px; font-size: .88rem; font-weight: 800; text-decoration: none; }
+        .wordmark-mark { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid var(--ink); border-radius: 13px; background: var(--paper); font-size: .75rem; }
+        .header-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+        .header-nav a { padding: 10px 15px; border-radius: 999px; font-size: .77rem; font-weight: 800; text-decoration: none; }
+        .header-nav a:hover { background: var(--paper); }
+        .library-hero { padding: clamp(32px, 5vw, 65px); border-radius: 26px; background: var(--ink); color: var(--paper); }
+        .eyebrow { display: inline-flex; align-items: center; gap: 9px; font-size: .67rem; font-weight: 850; letter-spacing: .14em; text-transform: uppercase; }
+        .eyebrow::before { width: 23px; height: 2px; background: var(--coral); content: ""; }
+        .library-hero .eyebrow { color: var(--lime); }
+        h1, h2, h3, p { margin-top: 0; }
+        h1 { max-width: 900px; margin: 20px 0 15px; font-size: clamp(3rem, 6vw, 5.6rem); letter-spacing: -.075em; line-height: .98; }
+        h1 em { color: var(--lime); font-family: Georgia, serif; font-weight: 400; }
+        .library-hero p { max-width: 620px; margin: 0; color: rgba(255, 253, 247, .8); font-size: 1rem; line-height: 1.7; }
+        .section-head { margin: 55px 0 22px; }
+        .section-head h2, .suggestions-title { margin: 10px 0; font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; letter-spacing: -.06em; line-height: 1.1; }
+        .section-head p, .library-note { max-width: 750px; margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.65; }
+        .shelf { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 25px 0; margin: 0; padding: 0; list-style: none; }
+        .book { min-width: 0; }
+        .book-cover { position: relative; display: flex; height: 220px; align-items: end; justify-content: center; padding: 15px 10px 0; border-bottom: 12px solid #a87b56; background: linear-gradient(180deg, #e9ddc9, #f8f2e5); box-shadow: 0 7px 0 #75513d; }
+        .book-link { display: block; color: inherit; text-decoration: none; }
+        .book-link:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
+        .book-cover img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(4px 3px 4px rgba(23, 60, 59, .25)); }
+        .cover-unavailable { display: grid; width: 120px; height: 165px; place-items: center; padding: 12px; background: #e4ede7; color: var(--ink); text-align: center; font-size: .76rem; line-height: 1.4; }
+        .cover-unavailable[hidden] { display: none; }
+        .book-details { padding: 18px 12px 0; }
+        .book h3 { margin: 0 0 4px; font-size: .88rem; line-height: 1.3; }
+        .book p { margin: 0 0 9px; color: var(--muted); font-size: .76rem; line-height: 1.4; }
+        .suggestions { margin-top: 55px; }
+        .suggestions summary { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 25px; border: 1px solid var(--line); border-radius: 20px; background: var(--paper); cursor: pointer; list-style: none; }
+        .suggestions summary::-webkit-details-marker { display: none; }
+        .suggestions summary::after { content: "+"; flex: 0 0 auto; font-size: 2rem; }
+        .suggestions[open] summary::after { content: "−"; }
+        .suggestions-title { display: block; font-size: clamp(1.5rem, 3vw, 2.2rem); }
+        .suggestions-copy { display: block; color: var(--muted); font-size: .9rem; line-height: 1.6; }
+        .suggestions .shelf { margin-top: 25px; }
+        .library-note { margin: 30px 0; }
+        .library-note a { font-weight: 800; text-underline-offset: 3px; }
+        @media (max-width: 1000px) { .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+        @media (max-width: 680px) {
+            .shell { width: calc(100% - 28px); }
+            .site-header { padding: 16px 0; }
+            .header-nav { gap: 3px; }
+            .header-nav a { padding: 9px; font-size: .7rem; }
+            .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .book-cover { height: 210px; }
+            .suggestions { margin-top: 40px; }
+        }
+    </style>
+    <link rel="stylesheet" href="site-footer.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="shell">
+    <header class="site-header">
+        <a class="wordmark" href="index.html" aria-label="Sneha Pandey home"><span class="wordmark-mark" aria-hidden="true">SP</span><span>sneha.pandey</span></a>
+        <nav class="header-nav" aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="about-me.html">About</a>
+            <a href="portfolio.html">Portfolio</a>
+        </nav>
+    </header>
+    <main id="main">
+        <section class="library-hero" aria-labelledby="library-title">
+            <span class="eyebrow">Come on in</span>
+            <h1 id="library-title">Sneha’s virtual <em>library.</em></h1>
+            <p>Welcome to my bookish world! Honestly, this is just the trailer—there are so many books I can’t quite remember yet. I’ll keep adding them as they come back to me.</p>
+        </section>
+        <section id="my-shelf" aria-labelledby="my-shelf-title">
+            <div class="section-head">
+                <span class="eyebrow">On my shelf</span>
+                <h2 id="my-shelf-title">Stories I’ve read.</h2>
+                <p>A little collection of stories that have found their way onto my shelf.</p>
+            </div>
+            <p id="library-fallback">The book list could not be loaded. Enable JavaScript or reload this page.</p>
+            <ul class="shelf" id="personal-books" aria-label="Sneha’s books"></ul>
+        </section>
+        <details class="suggestions">
+            <summary>
+                <span>
+                    <span class="eyebrow">More to discover</span>
+                    <span class="suggestions-title">My to-be-read shelf.</span>
+                    <span class="suggestions-copy">Stories waiting for their turn, plus a few suggestions to explore.</span>
+                </span>
+            </summary>
+            <ul class="shelf" id="suggested-books" aria-label="To-be-read books and suggestions"></ul>
+        </details>
+        <p class="library-note">Book covers are provided by <a href="https://openlibrary.org/" target="_blank" rel="noopener noreferrer">Open Library</a>. Available editions and covers may differ.</p>
+    </main>
+    <footer class="sp-footer">
+        <span>© 2026 Sneha Pandey</span>
+        <nav class="sp-footer-links" aria-label="Footer">
+            <a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
+            <a href="https://www.linkedin.com/in/sneha-pandey-technical-writer/" target="_blank" rel="noopener noreferrer" aria-label="Sneha Pandey on LinkedIn"><img src="linkedin.png" alt="" width="20" height="20"></a>
+            <a href="https://github.com/snehap16" target="_blank" rel="noopener noreferrer" aria-label="Sneha Pandey on GitHub"><img src="github.png" alt="" width="20" height="20"></a>
+        </nav>
+    </footer>
+</div>
+<script src="library-books.js"></script>
+<script src="library.js"></script>
+</body>
+</html>

@@ -1,0 +1,1430 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="82 Technical Writer interview questions and answers covering core concepts, SDLC, information architecture, Docs-as-Code, SME collaboration, and AI workflows.">
+    <link rel="canonical" href="https://snehapandey.com/interview-questions">
+    <meta name="theme-color" content="#f7f2e7">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://snehapandey.com/interview-questions">
+    <meta property="og:title" content="Technical Writer Interview Questions &amp; Answers | Sneha Pandey">
+    <meta property="og:description" content="82 Technical Writer interview questions and answers covering core concepts, SDLC, information architecture, Docs-as-Code, SME collaboration, and AI workflows.">
+    <meta property="og:image" content="https://snehapandey.com/snehapandey.png">
+    <meta property="og:image:alt" content="Technical Writer Interview Questions and Answers by Sneha Pandey">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Technical Writer Interview Questions &amp; Answers | Sneha Pandey">
+    <meta name="twitter:description" content="82 Technical Writer interview questions and answers covering core concepts, SDLC, information architecture, Docs-as-Code, SME collaboration, and AI workflows.">
+    <meta name="twitter:image" content="https://snehapandey.com/snehapandey.png">
+    <title>Technical Writer Interview Questions &amp; Answers | Sneha Pandey</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --page: #f7f2e7;
+            --surface: #fffdf7;
+            --text: #173c3b;
+            --muted: #526a64;
+            --faint: #71847c;
+            --line: rgba(23, 60, 59, .16);
+            --coral: #f47e63;
+            --teal: #164d4c;
+            --mint: #d3e963;
+            --shadow: 0 20px 55px rgba(37, 55, 48, .1);
+            font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+            color: var(--text);
+            background: var(--page);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+        body {
+            min-width: 320px; margin: 0; line-height: 1.65;
+            background:
+                radial-gradient(rgba(23, 60, 59, .05) .8px, transparent .8px),
+                radial-gradient(ellipse at 82% 0%, #eee8d8, transparent 34rem),
+                var(--page);
+            background-size: 19px 19px, auto, auto;
+        }
+        a { color: inherit; }
+        :focus-visible { outline: 3px solid var(--coral); outline-offset: 4px; }
+        .skip-link {
+            position: fixed; z-index: 20; top: 10px; left: 10px; transform: translateY(-160%);
+            padding: 9px 13px; border-radius: 10px; background: var(--mint); color: var(--teal); font-weight: 800;
+        }
+        .skip-link:focus { transform: translateY(0); }
+        .wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+        .site-header { position: sticky; z-index: 10; top: 0; border-bottom: 1px solid var(--line); background: rgba(247, 242, 231, .88); backdrop-filter: blur(16px); }
+        .header-inner { min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+        .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; }
+        .brand-mark { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 13px; background: var(--teal); color: var(--mint); font-size: .75rem; font-weight: 900; letter-spacing: -.05em; }
+        .brand-name { display: block; font-size: .86rem; font-weight: 850; letter-spacing: -.02em; }
+        .brand-note { display: block; color: var(--muted); font-size: .65rem; }
+        .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+        .nav a { color: var(--muted); font-size: .78rem; font-weight: 700; text-decoration: none; }
+        .nav a:hover { color: var(--teal); }
+        .nav .nav-button { display: inline-flex; min-height: 36px; align-items: center; padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--teal); }
+        .nav .nav-button.primary { border-color: var(--teal); background: var(--teal); color: var(--surface); }
+
+        .hero { padding: clamp(54px, 8vw, 96px) 0 56px; }
+        .eyebrow { display: inline-flex; align-items: center; gap: 9px; color: var(--teal); font-size: .7rem; font-weight: 850; letter-spacing: .14em; text-transform: uppercase; }
+        .eyebrow::before { width: 24px; height: 2px; background: var(--coral); content: ""; }
+        h1, h2, h3, p { margin-top: 0; }
+        h1 { max-width: 820px; margin: 17px 0 18px; font-size: clamp(2.6rem, 6.5vw, 5.2rem); font-weight: 700; letter-spacing: -.075em; line-height: .94; }
+        h1 em { color: var(--coral); font-family: Georgia, serif; font-weight: 400; }
+        .hero-lead { max-width: 680px; margin: 0; color: var(--muted); font-size: clamp(1.05rem, 2vw, 1.25rem); line-height: 1.55; }
+        .hero-actions { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 26px; }
+        .button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--teal); font: inherit; font-size: .83rem; font-weight: 800; text-decoration: none; transition: transform .2s ease, box-shadow .2s ease, background .2s ease; cursor: pointer; }
+        .button:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(23, 60, 59, .12); }
+        .button.primary { border-color: var(--teal); background: var(--teal); color: var(--surface); }
+        .button.primary:hover { background: #0e3938; }
+        .button .arrow { color: var(--coral); font-size: 1.05rem; }
+
+        .jump-pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+        .jump-pill { padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 253, 247, .75); color: var(--teal); font-size: .76rem; font-weight: 750; text-decoration: none; }
+        .jump-pill:hover { border-color: var(--teal); background: var(--surface); }
+
+        .section { padding: 64px 0; border-top: 1px solid var(--line); }
+        .section-heading { max-width: 680px; margin-bottom: 28px; }
+        .section-heading h2 { margin: 10px 0 8px; font-size: clamp(1.85rem, 3.8vw, 2.9rem); letter-spacing: -.06em; line-height: 1.05; }
+        .section-heading p { margin: 0; color: var(--muted); }
+
+        .controls-bar { display: grid; gap: 14px; margin-bottom: 22px; padding: 20px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); box-shadow: 0 12px 30px rgba(37, 55, 48, .06); }
+        .search-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+        .search-input { flex: 1 1 260px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fffefa; color: var(--text); font: inherit; font-size: .9rem; }
+        .search-input:focus { outline: 3px solid rgba(244, 126, 99, .32); border-color: var(--coral); }
+        .filter-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+        .filter-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+        .filter-pill { padding: 7px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--page); color: var(--muted); font: inherit; font-size: .76rem; font-weight: 750; cursor: pointer; transition: background .15s ease, color .15s ease, border-color .15s ease; }
+        .filter-pill:hover { border-color: var(--teal); color: var(--teal); }
+        .filter-pill[aria-pressed="true"] { border-color: var(--teal); background: var(--teal); color: var(--surface); }
+        .results-meta { color: var(--muted); font-size: .78rem; font-weight: 700; }
+
+        .qa-list { display: grid; gap: 10px; }
+        .qa-card { border: 1px solid var(--line); border-radius: 18px; background: rgba(255, 253, 247, .88); transition: border-color .2s ease, box-shadow .2s ease; }
+        .qa-card[open] { background: var(--surface); border-color: rgba(23, 60, 59, .3); box-shadow: 0 14px 34px rgba(37, 55, 48, .08); }
+        .qa-card[hidden] { display: none; }
+        .qa-summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 16px 20px; list-style: none; cursor: pointer; }
+        .qa-summary::-webkit-details-marker { display: none; }
+        .qa-num { display: inline-grid; min-width: 44px; height: 28px; place-items: center; padding: 0 8px; border-radius: 999px; background: var(--mint); color: var(--teal); font-size: .72rem; font-weight: 900; letter-spacing: .04em; }
+        .qa-title { font-size: .98rem; font-weight: 750; letter-spacing: -.015em; line-height: 1.4; }
+        .qa-tag { padding: 4px 10px; border-radius: 999px; background: #f3efe3; color: var(--muted); font-size: .68rem; font-weight: 800; white-space: nowrap; }
+        .qa-chevron { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 50%; border: 1px solid var(--line); color: var(--teal); font-size: 1rem; font-weight: 700; transition: transform .2s ease; }
+        .qa-card[open] .qa-chevron { transform: rotate(45deg); background: var(--teal); color: var(--surface); border-color: var(--teal); }
+        .qa-answer { padding: 0 20px 20px 78px; color: var(--muted); font-size: .92rem; }
+        .qa-answer p:last-child, .qa-answer ul:last-child, .qa-answer ol:last-child { margin-bottom: 0; }
+        .qa-answer strong { color: var(--text); }
+        .qa-answer ul, .qa-answer ol { padding-left: 20px; margin: 10px 0; }
+        .qa-answer li + li { margin-top: 6px; }
+        .empty-state { display: none; padding: 32px; border: 1px dashed var(--line); border-radius: 18px; text-align: center; color: var(--muted); }
+        .empty-state.visible { display: block; }
+
+        .checklist-card { padding: 28px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); box-shadow: var(--shadow); }
+        .checklist-grid { display: grid; gap: 12px; margin-top: 18px; }
+        .check-item { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fffefa; cursor: pointer; font-size: .9rem; }
+        .check-item input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--teal); flex: 0 0 auto; cursor: pointer; }
+        .check-item input:checked + span { text-decoration: line-through; color: var(--faint); }
+
+        .card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+        .info-card, .faq-card { padding: 22px; border: 1px solid var(--line); border-radius: 20px; background: rgba(255, 253, 247, .85); }
+        .card-number { color: var(--coral); font-size: .72rem; font-weight: 900; letter-spacing: .13em; }
+        .info-card h3, .faq-card h3 { margin: 14px 0 8px; font-size: 1.05rem; letter-spacing: -.025em; }
+        .faq-card h3 { margin-top: 0; }
+        .info-card p, .faq-card p { margin-bottom: 0; color: var(--muted); font-size: .85rem; }
+
+        .faq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+
+        .two-col { display: grid; grid-template-columns: 1.1fr .9fr; gap: 24px; align-items: start; }
+        .tools-table { width: 100%; border-collapse: collapse; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--surface); }
+        .tools-table th, .tools-table td { padding: 14px 16px; border-bottom: 1px solid var(--line); text-align: left; font-size: .86rem; vertical-align: top; }
+        .tools-table tr:last-child th, .tools-table tr:last-child td { border-bottom: none; }
+        .tools-table th { width: 160px; color: var(--teal); background: rgba(211, 233, 99, .18); }
+        .resource-box { padding: 24px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); }
+        .resource-list { margin: 14px 0 0; padding-left: 18px; color: var(--muted); font-size: .86rem; }
+        .resource-list li + li { margin-top: 10px; }
+        .resource-list a { color: var(--teal); font-weight: 750; }
+
+        .proficiency-banner { padding: 30px; border-radius: 24px; background: var(--teal); color: var(--surface); }
+        .proficiency-banner .eyebrow { color: var(--mint); }
+        .proficiency-banner h2 { margin: 10px 0 12px; font-size: clamp(1.6rem, 3vw, 2.3rem); letter-spacing: -.04em; }
+        .proficiency-banner p, .proficiency-banner li { color: rgba(255, 253, 247, .88); font-size: .88rem; }
+        .proficiency-banner strong { color: var(--mint); }
+        .proficiency-banner ul { padding-left: 20px; }
+        .proficiency-sub { margin-top: 20px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .18); }
+
+        .author-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 24px; border: 1px solid var(--line); border-radius: 20px; background: rgba(255, 253, 247, .85); }
+        .author-note p { margin: 0; color: var(--muted); font-size: .88rem; }
+        .author-note a { color: var(--teal); font-weight: 750; }
+
+        .back-to-top { position: fixed; right: 20px; bottom: 20px; z-index: 9; display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--teal); font-size: .76rem; font-weight: 800; text-decoration: none; box-shadow: 0 10px 26px rgba(23, 60, 59, .14); }
+
+        @media (max-width: 900px) {
+            .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .two-col { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 680px) {
+            .wrap { width: min(100% - 28px, 1120px); }
+            .header-inner { min-height: 64px; }
+            .nav { justify-content: flex-end; gap: 7px; }
+            .nav a { padding: 7px 10px; font-size: .68rem; }
+            .qa-summary { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; padding: 14px; }
+            .qa-tag { display: none; }
+            .qa-answer { padding: 0 14px 16px 14px; }
+            .card-grid, .faq-grid { grid-template-columns: 1fr; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after { transition-duration: .01ms !important; }
+        }
+    </style>
+    <link rel="stylesheet" href="site-footer.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header" id="top">
+    <div class="wrap header-inner">
+        <a class="brand" href="index.html" aria-label="Sneha Pandey home">
+            <span class="brand-mark" aria-hidden="true">SP</span>
+            <span><span class="brand-name">Sneha Pandey</span><span class="brand-note">Technical Writer &amp; Mentor</span></span>
+        </a>
+        <nav class="nav" aria-label="Main navigation">
+            <a class="nav-button" href="index.html">Home</a>
+            <a class="nav-button" href="writers-lab.html">Writer’s Lab</a>
+            <a class="nav-button" href="mentorship.html">Mentorship</a>
+            <a class="nav-button primary" href="portfolio.html">Portfolio</a>
+        </nav>
+    </div>
+</header>
+
+<main id="main">
+    <section class="wrap hero" aria-labelledby="page-title">
+        <span class="eyebrow">2026–2027 Interview Prep Resource</span>
+        <h1 id="page-title">Technical Writer <em>Interview Questions.</em></h1>
+        <p class="hero-lead">82 industry-tested questions and answers for Technical Writers, Content Designers, and Documentation Strategists—covering SDLC, Information Architecture, Docs-as-Code, SME collaboration, and AI workflows.</p>
+        <div class="hero-actions">
+            <a class="button primary" href="#questions">Browse 82 Q&amp;As <span class="arrow" aria-hidden="true">↓</span></a>
+            <a class="button" href="writers-lab.html">Practice in Writer’s Lab <span class="arrow" aria-hidden="true">↗</span></a>
+        </div>
+        <nav class="jump-pills" aria-label="Page sections">
+            <a class="jump-pill" href="#questions">82 Questions &amp; Answers</a>
+            <a class="jump-pill" href="#checklist">Interview Day Checklist</a>
+            <a class="jump-pill" href="#tips">Interview Tips</a>
+            <a class="jump-pill" href="#faq">FAQ</a>
+            <a class="jump-pill" href="#tools">Top Tools &amp; Resources</a>
+            <a class="jump-pill" href="#proficiency">Tool Proficiency</a>
+        </nav>
+    </section>
+
+    <section class="section" id="questions" aria-labelledby="questions-title">
+        <div class="wrap">
+            <div class="section-heading">
+                <span class="eyebrow">Question Bank</span>
+                <h2 id="questions-title">Interview Questions &amp; Answers</h2>
+                <p>Search by keyword or filter by topic. These answers are based on industry standards and high-pressure interview experiences—adapt them with your own project examples.</p>
+            </div>
+
+            <div class="controls-bar">
+                <div class="search-row">
+                    <label for="qa-search" class="skip-link">Search questions and answers</label>
+                    <input class="search-input" id="qa-search" type="search" placeholder="Search questions or keywords (e.g. DITA, SME, AI, SDLC, API, passive voice)…" autocomplete="off">
+                    <button class="button" id="toggle-all-btn" type="button">Expand all</button>
+                </div>
+                <div class="filter-row">
+                    <div class="filter-pills" role="group" aria-label="Filter by topic">
+                        <button class="filter-pill" type="button" data-filter="all" aria-pressed="true">All (82)</button>
+                        <button class="filter-pill" type="button" data-filter="core" aria-pressed="false">Core Concepts</button>
+                        <button class="filter-pill" type="button" data-filter="strategy" aria-pressed="false">Strategy &amp; IA</button>
+                        <button class="filter-pill" type="button" data-filter="collaboration" aria-pressed="false">Collaboration &amp; SMEs</button>
+                        <button class="filter-pill" type="button" data-filter="tools" aria-pressed="false">Docs-as-Code &amp; Tools</button>
+                        <button class="filter-pill" type="button" data-filter="ai" aria-pressed="false">AI Workflows</button>
+                        <button class="filter-pill" type="button" data-filter="behavioral" aria-pressed="false">Behavioral &amp; Process</button>
+                    </div>
+                    <span class="results-meta" id="results-count" aria-live="polite">Showing 82 of 82 questions</span>
+                </div>
+            </div>
+
+            <div class="qa-list" id="qa-list">
+                <details class="qa-card" id="q-1" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q01</span>
+                        <span class="qa-title">What do you understand by technical writing?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Technical writing is about taking complex technical information and turning it into content that is <strong>clear, accurate, and immediately usable</strong>. I see myself as the <strong>bridge between the engineering team and the end user</strong>. My responsibility is to translate what the engineers have built into guidance that helps users accomplish their goals independently, without needing to contact support. At its core, it is about <strong>enabling users to succeed</strong> and giving them confidence when working with a product.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-2" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q02</span>
+                        <span class="qa-title">How is technical writing different from creative or content writing?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>In creative writing, the style and voice are front and center. In technical writing, the goal is for the <strong>writing itself to become invisible</strong>. If a user pauses to notice the prose while they are in the middle of resolving an issue, something has gone wrong. Every word I write must <strong>serve a practical purpose</strong>. <strong>Clarity and accuracy</strong> take precedence over everything else.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-3" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q03</span>
+                        <span class="qa-title">Describe the difference between technical writing and marketing writing</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Marketing writing is designed to generate interest and persuade people to try a product. <strong>Technical writing is what fulfills that promise</strong> once they begin using it. I see both as equally necessary, but they serve very different purposes. My role as a technical writer is to provide <strong>accurate, actionable information</strong> so users can extract real value from the product, not simply feel positive about having purchased it.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-4" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q04</span>
+                        <span class="qa-title">If you are from a non-technical background, how can we be sure you will catch up?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Coming from a non-technical background is actually an <strong>advantage</strong> in this role. I ask the same <strong>foundational questions</strong> that end users ask, which means I am naturally <strong>writing for the right audience</strong>. I do not assume what users already know. I close knowledge gaps by collaborating with engineers, product managers, and support teams. The ability to <strong>advocate for the user</strong> and ask the right questions is far harder to teach, and that is what I bring to this work.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-5" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q05</span>
+                        <span class="qa-title">What would be the major difference while documenting software compared to hardware?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>With software, I need to be prepared to update documentation frequently. Software evolves quickly, and I keep documentation aligned with every release cycle. With hardware, the stakes are higher because errors in published documentation can have costly and sometimes irreversible consequences in the field. I approach hardware documentation with greater precision and verification before publishing anything. For software, the focus is on adaptability and keeping content up to date.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-6" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q06</span>
+                        <span class="qa-title">What is the difference between a Concept, a Task, and a Reference topic?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I think about these three types in terms of what the user needs at a specific moment.</p>
+                        <ul>
+                        <li><strong>Concept</strong> topics explain what something is and why it matters. They give users the context they need before they begin working.</li>
+                        <li><strong>Task</strong> topics provide step-by-step instructions for completing a specific goal. They answer the question, "How do I do this?"</li>
+                        <li><strong>Reference</strong> topics are the lookup material — parameter lists, settings, configuration values — that users return to when they need a specific detail.</li>
+                        </ul>
+                        <p>Keeping these types distinct makes documentation easier to navigate and significantly easier to maintain over time.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-7" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q07</span>
+                        <span class="qa-title">Why do we use the active voice instead of the passive voice?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Passive voice creates ambiguity. If I write, “The button should be clicked,” it is not clear who is responsible for that action. Active voice eliminates that uncertainty. “Click the button” is direct, concise, and immediately clear. Active voice also translates more reliably into other languages, which becomes particularly important when documentation is localized.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-8" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q08</span>
+                        <span class="qa-title">What is the role of a Glossary in documentation?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>A glossary serves as the single source of truth for terminology across a product. In most organizations, the same concept is described differently across teams, which creates confusion for users. A well-maintained glossary brings alignment across documentation, the user interface, and the support team. It is especially valuable during onboarding and when managing a large content library where consistency is critical.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-9" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q09</span>
+                        <span class="qa-title">What is a Release Note, and how does it differ from a User Guide?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>A release note is time-sensitive communication. It informs users of what has changed in a specific release — what is new, what has been resolved, and what they need to be aware of right now. A user guide is the stable, long-term reference document that remains relevant well beyond any individual release. They serve fundamentally different purposes and should be developed and maintained as separate deliverables.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-10" data-category="strategy">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q10</span>
+                        <span class="qa-title">Walk me through the SDLC and where a technical writer fits</span>
+                        <span class="qa-tag">Strategy & IA</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>A technical writer should be involved from the very beginning of the development cycle, not brought in at the end. During the design phase, I work alongside UX to identify unclear labels and confusing workflows before they are built into the product. During development, I begin drafting documentation in parallel. During QA, I test the product against what I have written to ensure the two are fully aligned. By the time we reach deployment, the documentation is ready to ship alongside the product. If a writer is only engaged at the deployment stage, the most valuable opportunities to improve the product and prevent issues have already passed.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-11" data-category="strategy">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q11</span>
+                        <span class="qa-title">Tell me about a time you had to start a documentation project from scratch</span>
+                        <span class="qa-tag">Strategy & IA</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>One of the most common missteps in documentation projects is beginning to write before the structure has been fully defined. On a recent web application project, I started by interviewing stakeholders to understand who the users were and what they needed to accomplish. From there, I developed a draft information architecture — topic titles and brief descriptions only — before writing any actual content. When I shared that framework with the development team, they identified a missing workflow and a navigation issue that would have been confusing for users. Because we caught those issues at the structural stage, I was able to reorganize the outline in a matter of hours rather than reworking completed pages. Defining the framework first saved significant time and ensured alignment across the team before any full content was produced.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-12" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q12</span>
+                        <span class="qa-title">Do you follow a specific style guide? Why is it important?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I typically use the Microsoft Writing Style Guide or the Google Developer Documentation Style Guide as a foundation and adapt it to the company's voice and product context. A style guide matters because consistency builds user trust. If the formatting is inconsistent or the tone shifts across pages, users begin to question whether the technical content itself is reliable. A style guide also removes unnecessary decisions during the writing process, allowing me to focus on accuracy and clarity.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-13" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q13</span>
+                        <span class="qa-title">How do you identify your target audience?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I start by identifying the user's primary objective and the specific challenge standing in the way of that goal. A developer reviewing API documentation wants code samples and direct answers with no unnecessary background. An administrator needs security configurations and clear procedural steps. I try to understand what is creating friction for that specific user and write directly to address it. When I have the audience clearly defined, the appropriate tone and level of detail tend to follow naturally.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-14" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q14</span>
+                        <span class="qa-title">What is your process for reviewing your own work?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I follow a personal rule: I do not review on the same day I write. When you are too close to the content, your mind fills in gaps automatically and you miss errors on the page. I use a three-pass approach. The first is a technical pass, where I follow every step exactly as written to verify accuracy. The second is an editorial pass, where I look for ambiguity, unnecessary length, and anything that slows the reader down. The third is a visual pass, where I check heading levels, alt text, and formatting against the style guide. For significant deliverables, I also ask a peer to review, or I conduct a brief usability check with someone who has no prior exposure to the feature.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-15" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q15</span>
+                        <span class="qa-title">How do you evaluate the quality of your own documentation?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>The most reliable test I use is to give the draft to someone who has never encountered the feature and ask them to complete a task using only the documentation. If they complete it without asking me for clarification, the document is effective. If they encounter difficulty, I treat that as a gap in my documentation, not a reflection on the user. The responsibility for clarity always rests with the writer.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-16" data-category="strategy">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q16</span>
+                        <span class="qa-title">How do you measure the Return on Investment (ROI) of documentation?</span>
+                        <span class="qa-tag">Strategy & IA</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I track support ticket trends, documentation analytics, and user feedback over time. If we release a feature and observe a reduction in related support tickets or an increase in users completing tasks successfully through the help portal, that is a strong indicator that the documentation is working. I also review search query data and session analytics to identify content gaps. Effective documentation reduces support overhead, accelerates onboarding, and helps users derive more value from the product more quickly.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-17" data-category="strategy">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q17</span>
+                        <span class="qa-title">Describe your approach to creating a documentation strategy for a legacy product</span>
+                        <span class="qa-tag">Strategy & IA</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Legacy documentation typically contains a mix of accurate information, outdated content, and accumulated gaps, thoroughly prepared. I do not attempt to address everything at once. I begin by reviewing analytics to identify which topics receive the most traffic and which ones correlate with the highest support volume. I prioritize those first because they have the greatest impact on users. From there, I work through the backlog systematically, restructuring large, difficult-to-navigate documents into focused, searchable topics.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-18" data-category="collaboration">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q18</span>
+                        <span class="qa-title">SMEs are often very busy. How do you approach them?</span>
+                        <span class="qa-tag">Collaboration & SMEs</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I make the best possible use of their time by doing thorough preparation before any interaction. I review existing tickets, design documents, and any available technical notes before reaching out. I bring the SME a draft as complete as I can make it independently and ask them to verify where my understanding may be incorrect, rather than asking them to explain it from the beginning. In my experience, people engage much more readily with reviewing and correcting existing content than with generating it from scratch. This approach respects their schedule and typically produces a more efficient and productive review.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-19" data-category="collaboration">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q19</span>
+                        <span class="qa-title">Have you ever had an SME disagree with how you wrote something?</span>
+                        <span class="qa-tag">Collaboration & SMEs</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Yes, and it is fairly common. Subject matter experts have deep knowledge in their area and naturally want the documentation to reflect that depth. Rather than entering into a debate, I bring the user perspective into the conversation. I explain that for the audience this content is written for, additional technical depth can sometimes create confusion rather than clarity. A practical middle ground I often use is to include more advanced technical detail in a dedicated section at the end of the topic, so it is accessible to users who need it without interrupting the primary workflow for those who do not.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-20" data-category="collaboration">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q20</span>
+                        <span class="qa-title">How do you handle a UI change right before a release?</span>
+                        <span class="qa-tag">Collaboration & SMEs</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I assess the scope of the change and prioritize accordingly. Updating written procedures is faster than replacing screenshots, so I address the text first to ensure the steps remain accurate. If the workflow has changed significantly and a full documentation update is not feasible before the release, I advocate for a clear notice to users explaining what has changed. Being transparent with users is always preferable to releasing documentation that does not reflect the current state of the product.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-21" data-category="collaboration">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q21</span>
+                        <span class="qa-title">How do you collaborate with QA teams?</span>
+                        <span class="qa-tag">Collaboration & SMEs</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>QA teams are among my most valuable collaborators. They have already identified the scenarios where the product behaves unexpectedly, which means they can tell me exactly what edge cases I should address in the documentation. I review their test cases as part of my drafting process. When the documentation I produce is consistent with what QA has verified, I have much greater confidence in the accuracy of what we are shipping.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-22" data-category="collaboration">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q22</span>
+                        <span class="qa-title">Describe how you participate in Agile and Scrum ceremonies</span>
+                        <span class="qa-tag">Collaboration & SMEs</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I participate as an active contributor, not as a passive attendee. In daily stand-ups, I surface blockers such as a review environment being unavailable or an SME review that is overdue. During sprint planning, I make sure documentation tasks are included in the sprint and estimated alongside development work. If a development task carries a certain story point estimate, the corresponding documentation effort should be reflected in the overall sprint capacity. Documentation that is treated as secondary to development consistently ships late or incomplete.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-23" data-category="collaboration">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q23</span>
+                        <span class="qa-title">If a developer tells you a feature is self-explanatory, how do you respond?</span>
+                        <span class="qa-tag">Collaboration & SMEs</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I acknowledge their perspective and then reframe the conversation around user impact. I explain that a feature is intuitive to the person who designed and built it, but a user encountering it for the first time does not have that context. I also connect the documentation effort to a practical outcome for them: a well-documented feature reduces the volume of support questions that developers are often pulled in to answer. Investing time in documentation now prevents a much larger time cost later.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-24" data-category="collaboration">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q24</span>
+                        <span class="qa-title">How do you advocate for documentation resources when docs are de-prioritized?</span>
+                        <span class="qa-tag">Collaboration & SMEs</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I make the case in terms of measurable business impact. Rather than asking for more writing time, I present the likely consequences of shipping without documentation — increased support volume, slower user onboarding, and higher time-to-value for new customers. Documentation is a tool for reducing costs and protecting the user experience. When I frame the conversation that way, it becomes much easier for stakeholders to see it as a worthwhile investment rather than a discretionary activity.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-25" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q25</span>
+                        <span class="qa-title">What is your understanding of Single-Sourcing?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Single-sourcing means authoring a piece of content once and publishing it across multiple outputs from that single source. For example, if a safety notice needs to appear in a printed manual, on a web page, and within a mobile application, I maintain one source file rather than three separate copies. This approach eliminates the risk of one version going out of date while others are updated, and it makes large-scale revisions significantly more efficient.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-26" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q26</span>
+                        <span class="qa-title">Have you ever used templates? Why are they useful?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Yes, I use templates consistently. Templates establish a predictable structure so that regardless of who authors a topic — whether it is me or another writer on the team — the user receives a consistent experience. They reduce the time spent on formatting and structural decisions so writers can focus their attention on content quality. Templates are especially important during onboarding and when documentation needs to scale quickly across a large product.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-27" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q27</span>
+                        <span class="qa-title">What is context-sensitive help?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Context-sensitive help delivers relevant information to the user within the product itself, at the exact point where they need it, rather than directing them to a separate help portal. This might take the form of tooltips, inline guidance, or an embedded help panel. The goal is to reduce the effort required to get an answer. When users can access assistance without leaving their current task, the experience is smoother and more efficient.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-28" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q28</span>
+                        <span class="qa-title">How do you handle writing for a non-native English audience?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I follow Global English principles throughout. I avoid idioms, regional expressions, and culturally specific references that do not translate reliably across languages. I keep sentences short and structured so that the meaning is immediately clear. Every word that is not essential makes the content easier and less expensive to localize. Writing with translation in mind from the beginning reduces cost and delays at the localization stage.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-29" data-category="strategy">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q29</span>
+                        <span class="qa-title">How do you convert a 500-page unstructured PDF into a knowledge base?</span>
+                        <span class="qa-tag">Strategy & IA</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I begin with a content audit rather than attempting to convert the document directly. I assess what is still accurate, what is outdated, and what is missing entirely. I remove redundant or obsolete content, then restructure the remaining material into focused, single-topic pages that reflect how users actually search for information. From there, I convert the content into a structured, searchable format such as Markdown and organize it within a logical information architecture. The outcome is a dynamic, maintainable knowledge base rather than a static document that users must scroll through to find a specific answer.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-30" data-category="strategy">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q30</span>
+                        <span class="qa-title">How do you design an information architecture for both entry-level and API users?</span>
+                        <span class="qa-tag">Strategy & IA</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I apply the principle of progressive disclosure. The primary landing page is designed for the most common user tasks and kept as accessible as possible. Advanced content, API references, and detailed technical specifications are available as a deeper layer for users who require them. This structure ensures that neither audience is overwhelmed or underserved. New users can find what they need without being confronted with complexity they are not ready for, and experienced users can access the depth they require without navigating through introductory content.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-31" data-category="strategy">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q31</span>
+                        <span class="qa-title">What is your strategy for managing content localization and translation workflows?</span>
+                        <span class="qa-tag">Strategy & IA</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I write with localization in mind from the outset rather than treating it as a retrofit. This means using clear, straightforward sentence structures, avoiding terminology that does not translate reliably, and ensuring that our content management system handles the localization file formats the translation team requires. The objective is to make translation a consistent, automated step in the release workflow rather than an irregular manual effort that introduces delays.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-32" data-category="tools">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q32</span>
+                        <span class="qa-title">What documentation tools or CMS are you most comfortable using?</span>
+                        <span class="qa-tag">Docs-as-Code & Tools</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I have hands-on experience with tools including Microsoft Word, MadCap Flare, and GitHub with Markdown. I am comfortable working in Docs-as-Code environments, which I find particularly effective for close collaboration with development teams and for keeping documentation aligned with release cycles. I prepare to demonstrate proficiency with at least one advanced documentation platform, a core authoring tool, and a version control system. I adapt to new platforms efficiently and can clearly articulate my workflow and the reasoning behind my tool choices.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-33" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q33</span>
+                        <span class="qa-title">When do you use a screenshot versus just describing something in text?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Screenshots require ongoing maintenance. Every time the interface changes, every affected screenshot must be updated. I use them selectively — specifically when the interface is complex enough that a visual representation genuinely aids comprehension in a way that text alone cannot achieve. When I can describe a step or state accurately in a sentence, I prefer text. It is faster to update, more accessible to users relying on screen readers, and more resilient to interface changes.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-34" data-category="tools">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q34</span>
+                        <span class="qa-title">Do you have experience reading code?</span>
+                        <span class="qa-tag">Docs-as-Code & Tools</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Yes. I can read HTML, JSON, CSS, and basic scripting at a level sufficient to verify my own documentation. I am not a developer, but I need to be able to review an API response or a configuration file and understand what it is communicating to the user. This allows me to identify inaccuracies in my own work without requiring developer involvement for every verification, which keeps the review process more efficient for the whole team.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-35" data-category="tools">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q35</span>
+                        <span class="qa-title">What is version control, and why is it useful for documentation?</span>
+                        <span class="qa-tag">Docs-as-Code & Tools</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Version control gives me a complete history of every change made to the documentation. If I need to restore a previous version of a topic, or if an earlier approach turns out to have been more accurate, I can retrieve it without any loss. It also allows me to develop documentation for upcoming features in an isolated branch without affecting the content that is currently live for users. For teams working in a Docs-as-Code environment, version control brings documentation into the same disciplined review and release process as the code it supports.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-36" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q36</span>
+                        <span class="qa-title">How do you ensure your documentation is accessible to all users?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I treat accessibility as a core requirement rather than an enhancement. I use a consistent heading hierarchy so that screen readers can navigate the content meaningfully, and I write descriptive alt text for every image. I avoid conveying information through color alone, and I periodically test documentation with a screen reader to surface anything that may not be apparent during standard review. I follow WCAG guidelines and keep readability in mind for users who are not reading in their primary language.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-37" data-category="tools">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q37</span>
+                        <span class="qa-title">Explain the Docs-as-Code philosophy and CI/CD integration</span>
+                        <span class="qa-tag">Docs-as-Code & Tools</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Docs-as-Code means applying the same rigor to documentation that engineering teams apply to their code. We author in Markdown, manage changes through Git, and use pull requests for peer review. Documentation updates go through the same review and approval process as code, and they can be built and deployed automatically through a CI/CD pipeline. This keeps documentation closely aligned with the product release cycle and enables developers to contribute directly to content when needed.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-38" data-category="strategy">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q38</span>
+                        <span class="qa-title">How do you migrate thousands of topics without breaking SEO?</span>
+                        <span class="qa-tag">Strategy & IA</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>The most critical step is establishing a redirect map before any content is moved. Every existing URL must be mapped to its new destination using a 301 redirect. If pages are relocated without this mapping in place, user bookmarks break and accumulated search rankings are lost. I treat the redirect mapping as a non-negotiable prerequisite to any migration and verify it thoroughly before a single page is moved.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-39" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q39</span>
+                        <span class="qa-title">Give me an example of a step-by-step instruction</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I write steps that are short, direct, and focused on a single action. For example:</p>
+                        <ol>
+                        <li>Open <strong>User Settings</strong>.</li>
+                        <li>Select <strong>Change Password</strong>.</li>
+                        <li>Enter your new password and click <strong>Save</strong>.</li>
+                        </ol>
+                        <p>Each step contains one action and nothing else — no filler phrases, no unnecessary transitions, only what the user needs to do.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-40" data-category="behavioral">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q40</span>
+                        <span class="qa-title">If a user reports that a guide is confusing, what steps do you take?</span>
+                        <span class="qa-tag">Behavioral & Process</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I take the feedback seriously and immediately attempt to complete the task myself using only the documentation as written, without drawing on my own prior knowledge of the product. In most cases, I find a point where I assumed the user had context or knowledge they did not actually have. I correct that gap, update the documentation, and where possible, I follow up with the user to let them know the content has been improved. User feedback is one of the most reliable signals for identifying where documentation is falling short.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-41" data-category="behavioral">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q41</span>
+                        <span class="qa-title">What do you do if there is no existing documentation or Jira tickets for a topic?</span>
+                        <span class="qa-tag">Behavioral & Process</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I begin by gathering information from the people closest to the feature. I speak with the developer who built it and the product manager who defined it. I then use the feature myself, exploring its behavior systematically to understand both what it is designed to do and how it responds under different conditions. Some of the most accurate and user-relevant documentation comes from approaching a feature as a first-time user would, with no prior context, and recording what that experience reveals.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-42" data-category="behavioral">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q42</span>
+                        <span class="qa-title">How do you handle writing documentation for a product that is constantly crashing?</span>
+                        <span class="qa-tag">Behavioral & Process</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I document the intended workflow first and focus on the logic of how the feature is designed to function. I build the structure of the documentation around that intended behavior and use placeholders for UI-specific steps or screenshots that cannot be finalized until the product is stable. An unstable build should not prevent you from establishing the documentation framework. The goal is to have the structure and primary content ready so that when the product stabilizes, only the remaining details need to be filled in.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-43" data-category="collaboration">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q43</span>
+                        <span class="qa-title">What do you do if you find a bug while writing?</span>
+                        <span class="qa-tag">Collaboration & SMEs</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I report it immediately through the appropriate channel, typically by filing a ticket with clear steps to reproduce the issue and a description of the expected versus actual behavior. Technical writers are often the first people to interact with a product the way a real user would. If something is unclear or not functioning as described, that is a signal the user will encounter the same problem. I treat this as a meaningful contribution to quality assurance and consider it part of my professional responsibility.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-44" data-category="collaboration">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q44</span>
+                        <span class="qa-title">Tell me about a time you received constructive criticism</span>
+                        <span class="qa-tag">Collaboration & SMEs</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Earlier in my career, a lead editor told me my writing was too formal and academic in tone. It was useful feedback. I was writing in a way that demonstrated knowledge rather than genuinely helping someone accomplish a task. That experience changed how I evaluate my own work. I now ask myself whether someone reading this for the first time can understand what to do and why, without needing to reread any part of it. If the answer is no, I revise until it is.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-45" data-category="collaboration">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q45</span>
+                        <span class="qa-title">How do you prioritize work when you have multiple requests?</span>
+                        <span class="qa-tag">Collaboration & SMEs</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I assess user impact first. If one piece of documentation affects a large portion of the user base and another affects a small segment, the higher-impact work takes priority. After that, I align with the release schedule. If code is shipping on a specific date, the corresponding documentation must be ready before that date. Everything else is organized around those two factors.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-46" data-category="behavioral">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q46</span>
+                        <span class="qa-title">What made you want to pursue technical writing as a career?</span>
+                        <span class="qa-tag">Behavioral & Process</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I am drawn to the challenge of making complex information genuinely accessible. Technical writing is fundamentally a communication problem — how do you take something difficult and present it in a way that feels clear and manageable to the person who needs it? I find real satisfaction in producing documentation that helps a user accomplish something they were previously unable to complete, and in making a product feel more approachable than the technology behind it might suggest.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-47" data-category="behavioral">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q47</span>
+                        <span class="qa-title">Have you ever missed a deadline? How did you handle it?</span>
+                        <span class="qa-tag">Behavioral & Process</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Yes. There was a situation where a critical SME review was delayed and I did not communicate that risk to my manager until it was too late to adjust the schedule. The deadline was missed as a result. What I took from that experience is the importance of raising risks early. As soon as a dependency is at risk, the relevant stakeholders need to know so the team has time to find an alternative or adjust the plan. I have applied that lesson consistently since then.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-48" data-category="behavioral">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q48</span>
+                        <span class="qa-title">What is the most challenging technical concept you have learned?</span>
+                        <span class="qa-tag">Behavioral & Process</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>For me, it was API authentication. Understanding the exchange between a client and a server — the sequence of requests, tokens, and validations involved — was not something I could fully grasp from reading alone. I worked through it by mapping each step visually before attempting to write about it. That process reinforced something I apply consistently: with complex technical concepts, I need to fully understand the sequence of events myself before I can explain them clearly to someone else.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-49" data-category="behavioral">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q49</span>
+                        <span class="qa-title">Do you prefer working independently or closely with a team?</span>
+                        <span class="qa-tag">Behavioral & Process</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>The actual writing is most effective when I have focused, uninterrupted time. But the research, validation, and review stages of documentation are genuinely collaborative and depend on strong working relationships with developers, product managers, support staff, and SMEs. I move between both modes depending on where I am in the process, and I find that the quality of my independent writing is directly related to the depth of the collaboration that precedes it.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-50" data-category="tools">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q50</span>
+                        <span class="qa-title">How do you keep track of updates to existing documentation?</span>
+                        <span class="qa-tag">Docs-as-Code & Tools</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I maintain a documentation backlog and treat update requests with the same discipline as software defects. If a user identifies an error, it gets logged. If the interface changes, the affected topics get flagged for review. If a feature is updated in a release, the corresponding documentation is queued for revision. Without a structured system for tracking changes, documentation degrades gradually, and by the time the problem becomes visible, the scope of remediation is far larger than it needed to be.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-51" data-category="behavioral">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q51</span>
+                        <span class="qa-title">How do you prepare for a technical writing interview?</span>
+                        <span class="qa-tag">Behavioral & Process</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I review the company's documentation portal and use it the way a new user would. I try to complete a common task and observe how easy or difficult it is to find the information I need. I note what is working well and identify specific areas I would improve. I come to the interview with concrete, evidence-based observations rather than general impressions. That kind of preparation demonstrates genuine interest in the role and signals that I approach documentation with a critical and analytical mindset.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-52" data-category="behavioral">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q52</span>
+                        <span class="qa-title">Where do you see yourself in the next 3 to 5 years?</span>
+                        <span class="qa-tag">Behavioral & Process</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>My goal is to move toward information strategy — not just producing individual documentation topics, but designing the systems and frameworks that determine how information is structured, delivered, and maintained across a product. I am working toward that by developing skills in documentation automation, content modeling, user analytics, and cross-functional leadership. I also want to be involved in product strategy discussions early enough to influence how information architecture is considered during the design phase, rather than after the product has already been built.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-53" data-category="behavioral">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q53</span>
+                        <span class="qa-title">Tell me about a time you mentored a junior writer</span>
+                        <span class="qa-tag">Behavioral & Process</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I worked with a junior writer who was struggling to get useful information from SME interviews. They were leaving those sessions without the clarity they needed because they were arriving without adequate preparation. I coached them on the principle that the quality of information you receive from an SME is directly proportional to the preparation you bring to the conversation. I showed them how to research the topic independently first, come in with a structured set of specific questions, and present their current understanding so the SME could verify or correct it. Their confidence in those interactions improved noticeably, and the quality of their drafts reflected that improvement.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-54" data-category="ai">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q54</span>
+                        <span class="qa-title">How do you currently use AI tools in your workflow?</span>
+                        <span class="qa-tag">AI Workflows</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>AI helps me move past the initial blank page. I use it to summarize lengthy meeting transcripts, generate structural outlines for new documentation topics, and explore different ways to phrase something when I want to consider alternatives. It is a useful starting point, but every output goes through a thorough human review before it is published. I verify every step for technical accuracy, confirm that the tone is consistent with our style guide, and ensure that no sensitive or proprietary information was included in the original prompt. AI accelerates certain parts of the process, but the judgment, accuracy, and responsibility for what is published remain entirely with me.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-55" data-category="ai">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q55</span>
+                        <span class="qa-title">How do you ensure the technical accuracy of AI-generated content?</span>
+                        <span class="qa-tag">AI Workflows</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I verify every claim or procedural step that AI produces by testing it myself or confirming it with an SME. I treat AI output the way I would treat a rough first draft from an unfamiliar source — useful as a starting point, but not publishable without independent verification. I also apply strict guidelines to what information I include in a prompt to begin with, which reduces the likelihood of inaccurate or contextually inappropriate outputs.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-56" data-category="ai">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q56</span>
+                        <span class="qa-title">What are the security and confidentiality risks of public AI tools?</span>
+                        <span class="qa-tag">AI Workflows</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>The most significant risk is entering proprietary or sensitive information into a public platform. Product roadmaps, unreleased features, internal system architecture, and customer data must never be used as input in a public AI tool. Once that information is submitted, there is no control over how it is stored, processed, or potentially used. I only use AI for tasks involving non-sensitive content, or I work within company-approved, internally hosted instances that have appropriate data governance controls in place.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-57" data-category="ai">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q57</span>
+                        <span class="qa-title">Can you give an example of an AI prompt for a documentation outline?</span>
+                        <span class="qa-tag">AI Workflows</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Here is an example I have used in practice: "I have a 1,000-word transcript of a developer explaining a new database feature. Please extract the five main steps a user would need to follow and present them as a numbered list in active voice. Focus only on the procedural steps and exclude any background explanation of the underlying architecture." This prompt defines the source material, specifies the output format, establishes the voice, and sets a clear boundary on scope. Providing that level of specificity reduces the amount of editing required on the output.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-58" data-category="ai">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q58</span>
+                        <span class="qa-title">What do you think AI is currently bad at in documentation?</span>
+                        <span class="qa-tag">AI Workflows</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>AI lacks the contextual awareness to understand the user's situation when they are reading a particular piece of content. It cannot distinguish between a user who is calmly reading through a tutorial for the first time and a user who is frustrated because a process has failed multiple times. Documentation often needs to account for where the user is in their journey and what they may be experiencing at that moment. AI can generate technically accurate, well-structured content that is entirely ineffective because it misses the human context it needs to address.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-59" data-category="ai">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q59</span>
+                        <span class="qa-title">Your manager asks for 50 AI-generated articles by tomorrow. What do you do?</span>
+                        <span class="qa-tag">AI Workflows</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I would have a direct and professional conversation about the trade-offs involved. Producing a high volume of draft content quickly is technically feasible with AI assistance, but publishing content that has not been properly reviewed introduces significant risk. Inaccurate or inconsistent documentation erodes user trust and typically increases support volume rather than reducing it. I would propose a more responsible approach: use AI to accelerate the drafting process, prioritize the highest-impact topics, and publish a smaller set of well-reviewed articles. Delivering reliable content in a manageable volume is a stronger outcome than a large release of unverified material.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-60" data-category="ai">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q60</span>
+                        <span class="qa-title">Do you think AI will replace technical writers?</span>
+                        <span class="qa-tag">AI Workflows</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>AI can automate portions of the documentation process, particularly for routine or highly structured content. But the core work of technical writing — understanding user needs, asking the right questions, making informed decisions about what to include, and collaborating across teams to ensure accuracy — is not something AI can replicate reliably. Writers who understand how to work effectively alongside AI tools will be more valuable, not less. The role is evolving, but the professional judgment at the center of it remains essential.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-61" data-category="ai">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q61</span>
+                        <span class="qa-title">How do you maintain brand voice across different AI tools?</span>
+                        <span class="qa-tag">AI Workflows</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>By ensuring that a human reviewer is the final stage in every AI-assisted workflow. AI is useful for structure and volume, but it does not carry a brand voice in the way an organization does. I include a dedicated editorial pass in my review process specifically to ensure the final content sounds consistent with how we write — natural, purposeful, and aligned with the product's tone. Maintaining voice and consistency is a human responsibility that cannot be delegated to an automated tool.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-62" data-category="ai">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q62</span>
+                        <span class="qa-title">What are your favorite writing and AI tools?</span>
+                        <span class="qa-tag">AI Workflows</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>For documentation, I use VS Code with Markdown and Vale for linting, which keeps me closely integrated with a Docs-as-Code workflow. For screen capture and annotation, I use Snagit. For UI collaboration, I work with Figma alongside design and product teams. On the AI side, I use ChatGPT for generating structural outlines and exploring content approaches, and Perplexity for technical research when I need current information. I select tools based on what the task requires rather than defaulting to the same set for everything.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-63" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q63</span>
+                        <span class="qa-title">How do you approach creating a document from scratch?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I begin with a structured discovery phase rather than opening a blank document and starting to write.</p>
+                        <ol>
+                        <li><strong>Audience and objective</strong>: I speak with the product manager to understand the purpose of the feature and who it is designed for.</li>
+                        <li><strong>Technical understanding</strong>: I get a walkthrough from the developer and then use the feature myself to understand how it works in practice.</li>
+                        <li><strong>Structural outline</strong>: I build a topic outline — titles and brief descriptions — and get it reviewed and approved before writing any full content.</li>
+                        </ol>
+                        <p>Front-loading the planning phase significantly reduces the time spent on revisions later and ensures that everyone involved has a shared understanding of the scope before any content is produced.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-64" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q64</span>
+                        <span class="qa-title">What is the "Context Rule" in documentation?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>The Context Rule is about delivering exactly the information a user needs, at the moment they need it, and nothing more. If a user is on the billing page of a product, they do not need background information about the company. They need to know how to update a payment method. Presenting information too early overwhelms users. Presenting it too late frustrates them. Relevance at the right moment is what makes documentation genuinely useful.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-65" data-category="tools">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q65</span>
+                        <span class="qa-title">What is your experience with DITA and XML? Why use them over Markdown?</span>
+                        <span class="qa-tag">Docs-as-Code & Tools</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Markdown is well-suited for lightweight documentation and fast-moving environments. DITA, built on XML, is designed for large-scale documentation that requires structured content reuse, multi-channel publishing, and complex topic management. DITA features such as content references, conditional processing, and topic maps make it possible to manage thousands of topics efficiently, maintain consistency across a large library, and automate delivery to multiple output formats. For a small team or a single-product help site, Markdown is often the right choice. For an enterprise documentation system with translation requirements, compliance obligations, and a large content library, DITA is typically the more appropriate foundation.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-66" data-category="strategy">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q66</span>
+                        <span class="qa-title">Did you go through our documents? How would you improve them?</span>
+                        <span class="qa-tag">Strategy & IA</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Yes, I reviewed your documentation portal ahead of this conversation. The technical depth and overall organization are strong, which reflects well on the team's commitment to documentation quality. One area I would focus on is the onboarding experience for users who are new to the product. Adding a Quick Start section and guided paths through the most common initial tasks would reduce the time it takes for new users to become productive. In a previous role, I led a similar initiative, and the result was a fifteen percent increase in user activation and a thirty percent reduction in setup-related support tickets within the first quarter. I would approach any improvements here by starting with analytics and user feedback to identify where friction currently exists, then validating changes before a broader rollout.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-67" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q67</span>
+                        <span class="qa-title">What is the difference between Content Design and Technical Writing?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>They are closely related, but the focus is different. Technical writing is primarily concerned with the accuracy and clarity of information. Content design is concerned with the overall experience of consuming that information within the product. A content designer might question whether a tooltip is even the right solution, or whether the interface itself could be designed to be intuitive enough that supplementary help is not required at all. Technical writers and content designers work most effectively when they collaborate closely, because both accuracy and experience are essential to the user.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-68" data-category="collaboration">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q68</span>
+                        <span class="qa-title">Have you ever suggested a UI or product change that was accepted?</span>
+                        <span class="qa-tag">Collaboration & SMEs</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Yes. On one project, the error page users encountered when they followed a broken link was a dead end with no guidance on where to go next. I proposed to the development team that we add links to the most frequently visited documentation sections directly on that page, turning a point of frustration into a useful navigation tool. The suggestion came directly from my experience using the product as a user would. Because technical writers interact with the product from that perspective regularly, we tend to notice gaps that the development team, being close to the product, may not immediately see.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-69" data-category="collaboration">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q69</span>
+                        <span class="qa-title">How do you manage conflicts with stakeholders?</span>
+                        <span class="qa-tag">Collaboration & SMEs</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I rely on user data and make sure I understand each stakeholder's perspective fully before responding. If there is a disagreement about the appropriate level of technical detail, I do not make it a debate about preferences. I bring in evidence — support ticket data, analytics, user research — to ground the conversation in what users are actually experiencing. When the discussion is anchored in user outcomes rather than individual opinions, it is much easier to reach a productive resolution. I also look for solutions that address both perspectives, such as separating introductory and advanced content, so that neither need is sacrificed.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-70" data-category="behavioral">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q70</span>
+                        <span class="qa-title">What if the release is near and you have a massive documentation task?</span>
+                        <span class="qa-tag">Behavioral & Process</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I apply a structured prioritization approach.</p>
+                        <ol>
+                        <li><strong>Essential content</strong>: I identify the core workflow the user needs on day one and produce that first.</li>
+                        <li><strong>Interim coverage</strong>: I document the critical steps and include any important notices about known limitations.</li>
+                        <li><strong>Transparent communication</strong>: I inform the team that more comprehensive documentation will follow in the next release cycle.</li>
+                        </ol>
+                        <p>Delivering a small set of accurate, well-reviewed pages is always preferable to releasing a large volume of content that has not been properly verified. Users can work effectively with complete and accurate documentation even if it does not yet cover every scenario. They cannot work effectively with documentation that is incorrect.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-71" data-category="core">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q71</span>
+                        <span class="qa-title">What is your philosophy on "Information Chunking"?</span>
+                        <span class="qa-tag">Core Concepts</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Users generally do not read documentation sequentially from start to finish. They scan for the specific information they need. I keep each topic focused on a single user objective. If a page requires significant scrolling to get through, it is likely trying to cover too much and should be divided. I structure content so that the most actionable information appears first, and supporting context or supplementary detail is available further down for users who need it.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-72" data-category="collaboration">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q72</span>
+                        <span class="qa-title">How do you handle harsh or conflicting feedback on a draft?</span>
+                        <span class="qa-tag">Collaboration & SMEs</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I separate my response from my initial reaction. When feedback is delivered harshly, I focus on identifying the underlying concern rather than responding to the tone. There is almost always a legitimate issue at the root, regardless of how it is communicated. When two stakeholders provide conflicting feedback, I do not resolve it by choosing one position over the other without discussion. I bring both parties together briefly, present both perspectives clearly, and facilitate alignment. My role in that process is to represent the user's need for consistent and accurate information, not to advocate for any one stakeholder's preference.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-73" data-category="collaboration">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q73</span>
+                        <span class="qa-title">How do you explain a technical concept to non-technical stakeholders?</span>
+                        <span class="qa-tag">Collaboration & SMEs</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I use analogies to create a concrete reference point. If I need to explain API rate limiting to a non-technical audience, I would not reference status codes or request thresholds. I might describe it as a controlled entry point that allows only one person through at a time to prevent congestion. When someone has a clear mental image of how something works, the technical details become much easier to introduce and retain.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-74" data-category="behavioral">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q74</span>
+                        <span class="qa-title">Deep dive: What was the biggest challenge in a recent project?</span>
+                        <span class="qa-tag">Behavioral & Process</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>In my experience, the most persistent challenges in documentation projects are not about writing quality — they are about information architecture at scale. When you are responsible for hundreds or thousands of topics, ensuring that a user can locate what they need efficiently requires careful structural planning, well-maintained metadata, and regular review of how users are actually navigating the content. I addressed this on a recent project by developing a consistent tagging strategy, reviewing search analytics on a regular cadence, and refining the navigation based on patterns in where users were exiting without completing their task.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-75" data-category="collaboration">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q75</span>
+                        <span class="qa-title">What if an SME is completely unresponsive?</span>
+                        <span class="qa-tag">Collaboration & SMEs</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I reduce the effort required on their part as much as possible. Rather than scheduling a meeting, I might record a brief walkthrough of the specific point where I need clarification and ask a targeted question they can respond to asynchronously. I look for lower-commitment options such as office hours or a direct message with a straightforward question that requires minimal effort to answer. If the information is genuinely critical to the release, I escalate to their manager with a clear explanation of what I need and a request for guidance on the best path forward, without creating unnecessary disruption to their current workload.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-76" data-category="strategy">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q76</span>
+                        <span class="qa-title">What is your approach to documentation debt and convincing management to address it?</span>
+                        <span class="qa-tag">Strategy & IA</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I make the cost visible through data. I compare the most frequently visited documentation pages against the most common support tickets to identify where outdated or incomplete content is contributing to user friction. If a high-traffic page is directing users to outdated information and they are subsequently contacting support, that represents a measurable cost. I present that analysis to management in terms of support volume and user experience impact. I also advocate for scheduling a regular documentation review cycle — quarterly, for example — to address the backlog in a structured way rather than allowing it to compound over time.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-77" data-category="strategy">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q77</span>
+                        <span class="qa-title">How would you handle a scope change halfway through the process?</span>
+                        <span class="qa-tag">Strategy & IA</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Modular documentation significantly reduces the impact of scope changes. When a feature is revised, I update the relevant topics rather than reconsidering the entire document. Staying actively involved in sprint planning and sprint reviews helps me identify scope changes as early as possible so I can adjust in progress rather than after the fact. Maintaining close communication with the product owner throughout the sprint is the most effective way to stay aligned with what is being built and avoid rework.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-78" data-category="behavioral">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q78</span>
+                        <span class="qa-title">What if you discover a major undocumented flaw right before release?</span>
+                        <span class="qa-tag">Behavioral & Process</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I raise it immediately with the product manager and the CEO or the QA lead, with a clear description of the issue and its potential impact on users. If the decision is made to proceed with the release regardless, I ensure that a prominent notice is placed at the top of the relevant documentation section, clearly describing the limitation and any available workaround. Being transparent with users about known issues builds credibility and trust. A polished document that omits a real problem will ultimately cause more damage to user confidence than an honest acknowledgment of a limitation.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-79" data-category="behavioral">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q79</span>
+                        <span class="qa-title">How do you stay updated with industry trends?</span>
+                        <span class="qa-tag">Behavioral & Process</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>I am active in professional communities including Write the Docs and Technical Writer HQ, and I follow the developer blogs published by Google and Microsoft. I attend online events and meetups regularly and participate in discussions rather than just reading them — contributing answers, sharing resources, and exchanging perspectives with peers is where the most useful learning tends to happen. Lately, I have been paying particular attention to how large language models and retrieval-augmented generation are changing the way users interact with documentation, shifting from searching for a page to querying for a specific answer. Understanding that shift is increasingly relevant to how documentation systems need to be designed.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-80" data-category="collaboration">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q80</span>
+                        <span class="qa-title">What is the "perfect" review workflow between a writer and a developer?</span>
+                        <span class="qa-tag">Collaboration & SMEs</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>The most effective workflow I have experienced is asynchronous and integrated into the team's existing tools. Once a draft is complete, I create a task ticket with the documentation attached, or open a pull request if we are working in a Docs-as-Code environment. The developer reviews for technical accuracy and adds comments inline. Once they have confirmed that the content is correct, it moves to a final editorial review before publication. I have also worked in environments where the authoring tool includes a built-in commenting feature that developers can use directly, which works well for teams less familiar with Git-based workflows. The essential principle is that documentation review is treated as a defined, non-negotiable step in the release process — not an informal activity that happens at the last minute.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-81" data-category="behavioral">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q81</span>
+                        <span class="qa-title">Can you share a detailed example that demonstrates your end-to-end documentation process, collaboration, and impact?</span>
+                        <span class="qa-tag">Behavioral & Process</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>Certainly. In one interview assessment, I was given a product manual written in dense, technical language and asked to rewrite a section for a first-time user audience. I began by mapping the user journey as a flowchart to identify the sequence of steps someone would need to take from the beginning. From that, I produced a quick-start checklist and a short procedural guide. Before submitting, I conducted a brief usability review with a colleague who had no prior exposure to the product and incorporated their observations into the final version. I submitted the revised content alongside a written rationale for each decision and a summary of the usability feedback. The hiring panel noted that I had not only improved the content but had provided evidence that it was effective for the intended audience.</p>
+                        <p>On the job, I identified a consistent pattern in support tickets relating to a specific API feature. I exported ticket data from our support platform and cross-referenced it with our documentation analytics to pinpoint a gap in how we were addressing error message scenarios. I organized a working session with engineers and support staff to align on terminology and the most common failure scenarios users were encountering. From that session, I produced a structured troubleshooting guide and a revised error message reference. After the content was reviewed by the relevant SME and published, I monitored the support ticket categories for three months and observed a forty percent reduction in tickets related to that feature. I documented the process and presented it to the team as a repeatable approach for addressing similar gaps in the future.</p>
+                    </div>
+                </details>
+                <details class="qa-card" id="q-82" data-category="ai">
+                    <summary class="qa-summary">
+                        <span class="qa-num">Q82</span>
+                        <span class="qa-title">How do you address ethical concerns, data privacy, and compliance when using AI in documentation workflows?</span>
+                        <span class="qa-tag">AI Workflows</span>
+                        <span class="qa-chevron" aria-hidden="true">+</span>
+                    </summary>
+                    <div class="qa-answer">
+                        <p>AI is a valuable tool, but it demands rigorous professional standards around how it is used. I do not enter sensitive or proprietary information into public AI platforms under any circumstances. This includes unreleased product details, internal system architecture, customer data, and anything that falls under our data handling or confidentiality policies. For AI-assisted work, I use organization-approved, internally hosted models where they are available, and I maintain a log of AI usage to support audit requirements.</p>
+                        <p>Any content produced with AI assistance is treated as a draft and goes through the same review and approval process as content written without AI involvement — including SME verification and legal or compliance review where applicable. I anonymize any data used in testing or examples before it enters an AI workflow, and I maintain a changelog of AI-assisted changes so the process is fully transparent and auditable.</p>
+                        <p>Every member of the documentation team should be trained on the organization's AI usage policy and formally acknowledge it. If there is any uncertainty about whether a specific use of AI is appropriate, the right step is to consult the security or legal team before proceeding. I treat responsible use of AI as a professional standard, not a procedural formality.</p>
+                        <p>---</p>
+                    </div>
+                </details>
+            </div>
+            <p class="empty-state" id="empty-state">No questions matched your search. Try another keyword or reset the topic filter.</p>
+        </div>
+    </section>
+
+    <section class="section" id="checklist" aria-labelledby="checklist-title">
+        <div class="wrap">
+            <div class="checklist-card">
+                <span class="eyebrow">Final Prep</span>
+                <h2 id="checklist-title" style="margin: 10px 0 8px; font-size: clamp(1.6rem, 3vw, 2.3rem); letter-spacing: -.04em;">Technical Writer Interview Day Checklist</h2>
+                <p style="margin: 0; color: var(--muted);">Check off items as you prepare—your progress is saved in your browser.</p>
+                <div class="checklist-grid" id="checklist-grid">
+                <label class="check-item">
+                    <input type="checkbox" data-check-id="check-0">
+                    <span><strong>Portfolio Ready</strong>: Have 2-3 contrasting writing samples (e.g., a tutorial and an API reference).</span>
+                </label>
+                <label class="check-item">
+                    <input type="checkbox" data-check-id="check-1">
+                    <span><strong>Tool Audit</strong>: Be ready to discuss your experience with Markdown, Git, DITA, or MadCap Flare.</span>
+                </label>
+                <label class="check-item">
+                    <input type="checkbox" data-check-id="check-2">
+                    <span><strong>Scenario Prep</strong>: Have at least two "STAR" stories about handling difficult SMEs or tight deadlines.</span>
+                </label>
+                <label class="check-item">
+                    <input type="checkbox" data-check-id="check-3">
+                    <span><strong>AI Perspective</strong>: Be ready to explain how you use (and vet) AI tools in your documentation workflow.</span>
+                </label>
+                <label class="check-item">
+                    <input type="checkbox" data-check-id="check-4">
+                    <span><strong>Questions for Them</strong>: Prepare questions about their doc-review process and team structure.</span>
+                </label>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" id="tips" aria-labelledby="tips-title">
+        <div class="wrap">
+            <div class="section-heading">
+                <span class="eyebrow">Delivery Matters</span>
+                <h2 id="tips-title">Interview Tips</h2>
+                <p>Knowing the answers is only half the battle. How you structure and deliver them makes the difference.</p>
+            </div>
+            <div class="card-grid">
+                <article class="info-card">
+                    <span class="card-number">01</span>
+                    <h3>Mock Interviews</h3>
+                    <p>Practice with a peer, mentor, or record yourself on video. Focus on keeping your answers concise, structured, and free of filler words. Aim for responses that are two to three minutes long for experience-based questions.</p>
+                </article>
+                <article class="info-card">
+                    <span class="card-number">02</span>
+                    <h3>The STAR Method</h3>
+                    <p>For behavioral questions such as “Tell me about a time you…”, Structure your answer around Situation, Task, Action, and Result. This keeps your response focused and demonstrates a clear impact.</p>
+                </article>
+                <article class="info-card">
+                    <span class="card-number">03</span>
+                    <h3>Teach It Back</h3>
+                    <p>Pick a complex topic from the list, such as DITA, Docs-as-Code, or Single-Sourcing, and explain it to someone outside the field. If they understand it, you have internalized it well enough to answer confidently in an interview.</p>
+                </article>
+                <article class="info-card">
+                    <span class="card-number">04</span>
+                    <h3>Scenario Drills</h3>
+                    <p>Ask a colleague or a friend, or even an AI agent, to give you a random scenario, for example, “Your release is in two days, and you have no SME access.” Practice thinking through your decision-making process out loud, not just the outcome.</p>
+                </article>
+                <article class="info-card">
+                    <span class="card-number">05</span>
+                    <h3>Portfolio Walkthrough Practice</h3>
+                    <p>Be ready to walk through a sample document, a repository, or a writing sample from your portfolio. Interviewers often ask you to narrate your decisions, so practice explaining your choices clearly and with purpose.</p>
+                </article>
+                <article class="info-card">
+                    <span class="card-number">06</span>
+                    <h3>Review Real Documentation</h3>
+                    <p>Visit the help portals of well-known tools and products. Identify what works, what does not, and what you would improve. This kind of critical thinking is exactly what interviewers are looking for.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" id="faq" aria-labelledby="faq-title">
+        <div class="wrap">
+            <div class="section-heading">
+                <span class="eyebrow">Quick Answers</span>
+                <h2 id="faq-title">Frequently Asked Questions</h2>
+            </div>
+            <div class="faq-grid">
+                <article class="faq-card">
+                    <h3>How do I prepare for a technical writer interview?</h3>
+                    <p>Focus heavily on <strong>writing clarity</strong> and <strong>SME collaboration scenarios</strong>. Google values writers who can simplify complex cloud or developer concepts. Practice their open-source style guide and be ready for a "writing test" that focuses on procedural accuracy.</p>
+                </article>
+                <article class="faq-card">
+                    <h3>What is the best technical writing certification?</h3>
+                    <p>While experience is king, certifications like the <strong>CPTC (Certified Professional Technical Communicator)</strong> or specialized courses from <strong>Technical Writer HQ</strong> are highly regarded. For API docs, Peter Gruenbaum’s courses are industry favorites.</p>
+                </article>
+                <article class="faq-card">
+                    <h3>Do I need to know how to code?</h3>
+                    <p>You don't need to be a software engineer, but you should be able to <strong>read and understand code</strong> (like JSON, HTML, or Python snippets). Being "code-literate" allows you to verify your own documentation and builds trust with developers.</p>
+                </article>
+                <article class="faq-card">
+                    <h3>How do I handle a writing test during an interview?</h3>
+                    <p>Always <strong>ask about the audience</strong> first. Before you write a single word, clarify <em>who</em> you are writing for. Use a consistent structure: Title -&gt; Goal -&gt; Prerequisites -&gt; Steps -&gt; Expected Result.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" id="tools" aria-labelledby="tools-title">
+        <div class="wrap">
+            <div class="section-heading">
+                <span class="eyebrow">Modern Stack</span>
+                <h2 id="tools-title">Top Tools &amp; Recommended Resources</h2>
+                <p>Modern technical writing requires familiarity with authoring platforms, Docs-as-Code pipelines, visual tools, and AI assistants.</p>
+            </div>
+            <div class="two-col">
+                <table class="tools-table" aria-label="Top tools for technical writers">
+                    <tbody>
+                    <tr><th scope="row"><strong>Authoring</strong></th><td>MadCap Flare, Oxygen XML, VS Code (Markdown), Adobe RoboHelp.</td></tr>
+                    <tr><th scope="row"><strong>Docs-as-Code</strong></th><td>Git/GitHub, MkDocs, Hugo, Sphinx.</td></tr>
+                    <tr><th scope="row"><strong>Visuals</strong></th><td>Snagit (essential), Figma, Adobe Illustrator, Mermaid.js (for diagrams).</td></tr>
+                    <tr><th scope="row"><strong>Collaboration</strong></th><td>Jira, Confluence, Slack, Notion.</td></tr>
+                    <tr><th scope="row"><strong>AI Assistants</strong></th><td>ChatGPT (Prompt Engineering), Claude, Grammarly.</td></tr>
+                    </tbody>
+                </table>
+                <div class="resource-box">
+                    <span class="eyebrow">Keep Learning</span>
+                    <h3 style="margin: 10px 0 6px; font-size: 1.25rem; letter-spacing: -.03em;">Recommended Courses &amp; Resources</h3>
+                    <ul class="resource-list">
+                    <li><strong>Google Technical Writing Courses</strong>: Free, high-quality courses for developers and technical writers. <a href="https://developers.google.com/tech-writing" target="_blank" rel="noopener noreferrer">Link</a></li>
+                    <li><strong>Write the Docs (WTD)</strong>: The best global community for "documentarians." Their Slack and annual conferences are gold mines.</li>
+                    <li><strong>Technical Writer HQ</strong>: Offers a popular Technical Writing Certification course.</li>
+                    <li><strong>Coursera/Udemy</strong>: Look for courses by Peter Gruenbaum on <strong>API Documentation</strong>—highly recommended for tech writers.</li>
+                    <li><strong>Microsoft Writing Style Guide</strong>: The "bible" for many tech writers. <a href="https://learn.microsoft.com/en-us/style-guide/welcome/" target="_blank" rel="noopener noreferrer">Link</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" id="proficiency" aria-labelledby="proficiency-title">
+        <div class="wrap">
+            <div class="proficiency-banner">
+                <span class="eyebrow">Hands-On Depth</span>
+                <h2 id="proficiency-title">Tool Proficiency: What Interviewers Expect</h2>
+                <p>Interviewers expect you to demonstrate hands-on, project-level proficiency with at least one documentation platform, not just surface-level familiarity.</p>
+                        <ul>
+                        <li><strong>DITA and XML</strong>: You should be able to structure topics, create topic maps, and demonstrate content reuse using conrefs and conditional processing. Be prepared to explain when and why you would choose DITA over a lightweight format.</li>
+                        <li><strong>Markdown and Docs-as-Code</strong>: Showcase your workflow for managing content in Git, running documentation builds using tools like MkDocs or Sphinx, and handling peer review through pull requests.</li>
+                        <li><strong>AI Platforms</strong>: Show how you integrate AI outputs into a Docs-as-Code workflow, use prompt engineering to generate relevant first drafts, and document your quality assurance process.</li>
+                        </ul>
+                <div class="proficiency-sub">
+                    <h3 style="margin: 0 0 8px; color: var(--mint); font-size: 1.05rem;">What Top Candidates Do</h3>
+                    <p>The strongest candidates can discuss trade-offs across tools, explain migration strategies, and describe how they onboard new writers to their platforms. If an interviewer asks you to troubleshoot a build error or walk through a repository live, approach it methodically and narrate your thinking clearly.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="contribute-title">
+        <div class="wrap">
+            <div class="author-note">
+                <div>
+                    <h2 id="contribute-title" style="margin: 0 0 6px; font-size: 1.25rem; letter-spacing: -.03em;">Contributing &amp; More Resources</h2>
+                    <p>Have a question to add or a better answer to suggest? Email <a href="mailto:snehapandey846@gmail.com">snehapandey846@gmail.com</a>. You can also explore <a href="https://github.com/snehap16/awesome-tech-writing" target="_blank" rel="noopener noreferrer">Awesome Technical Writing</a> on GitHub.</p>
+                </div>
+                <a class="button primary" href="https://github.com/snehap16/technical-writer-interview-questions" target="_blank" rel="noopener noreferrer">View GitHub Repo <span class="arrow" aria-hidden="true">↗</span></a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<a class="back-to-top" href="#top" aria-label="Back to top">↑ Top</a>
+
+<div class="sp-footer-wrap">
+    <footer class="sp-footer">
+        <span>© 2026 Sneha Pandey</span>
+        <nav class="sp-footer-links" aria-label="Footer">
+            <a href="privacy.html">Privacy</a>
+            <a href="terms.html">Terms</a>
+            <a href="https://www.linkedin.com/in/sneha-pandey-technical-writer/" target="_blank" rel="noopener noreferrer" aria-label="Sneha Pandey on LinkedIn"><img src="linkedin.png" alt="" width="20" height="20"></a>
+            <a href="https://github.com/snehap16" target="_blank" rel="noopener noreferrer" aria-label="Sneha Pandey on GitHub"><img class="sp-github" src="github.png" alt="" width="20" height="20"></a>
+        </nav>
+    </footer>
+</div>
+
+<script>
+(() => {
+    const searchInput = document.getElementById("qa-search");
+    const filterButtons = Array.from(document.querySelectorAll(".filter-pill"));
+    const cards = Array.from(document.querySelectorAll(".qa-card"));
+    const resultsCount = document.getElementById("results-count");
+    const emptyState = document.getElementById("empty-state");
+    const toggleAllBtn = document.getElementById("toggle-all-btn");
+    let activeFilter = "all";
+    let allExpanded = false;
+
+    function applyFilters() {
+        const query = searchInput.value.trim().toLowerCase();
+        let visible = 0;
+
+        for (const card of cards) {
+            const matchesCat = activeFilter === "all" || card.dataset.category === activeFilter;
+            const matchesText = !query || card.textContent.toLowerCase().includes(query);
+            const show = matchesCat && matchesText;
+            card.hidden = !show;
+            if (show) {
+                visible += 1;
+                if (query) card.open = true;
+            }
+        }
+
+        resultsCount.textContent = `Showing ${visible} of ${cards.length} questions`;
+        emptyState.classList.toggle("visible", visible === 0);
+    }
+
+    searchInput.addEventListener("input", applyFilters);
+
+    for (const btn of filterButtons) {
+        btn.addEventListener("click", () => {
+            activeFilter = btn.dataset.filter;
+            for (const b of filterButtons) {
+                b.setAttribute("aria-pressed", String(b === btn));
+            }
+            applyFilters();
+        });
+    }
+
+    toggleAllBtn.addEventListener("click", () => {
+        allExpanded = !allExpanded;
+        for (const card of cards) {
+            if (!card.hidden) card.open = allExpanded;
+        }
+        toggleAllBtn.textContent = allExpanded ? "Collapse all" : "Expand all";
+    });
+
+    // Persist Interview Day Checklist state in localStorage
+    const STORAGE_KEY = "sp-tw-interview-checklist";
+    let savedChecks = {};
+    try {
+        savedChecks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    } catch (_) {}
+
+    for (const box of document.querySelectorAll("#checklist-grid input[type='checkbox']")) {
+        const id = box.dataset.checkId;
+        if (savedChecks[id]) box.checked = true;
+        box.addEventListener("change", () => {
+            savedChecks[id] = box.checked;
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(savedChecks));
+            } catch (_) {}
+        });
+    }
+})();
+</script>
+</body>
+</html>

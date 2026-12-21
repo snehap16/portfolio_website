@@ -221,6 +221,8 @@
         .score-points { margin: 14px 0 0; color: var(--mint); font-size: .88rem; font-weight: 750; font-variant-numeric: tabular-nums; }
         .final-score h1 { margin: 14px 0 0; font-size: clamp(2.2rem, 6vw, 4rem); letter-spacing: -.065em; line-height: 1; }
         .score-message { margin: 14px auto 0; max-width: 540px; color: rgba(255, 253, 247, .82); line-height: 1.65; }
+        .score-feedback { margin: 20px auto 0; max-width: 540px; color: rgba(255, 253, 247, .82); line-height: 1.65; }
+        .score-feedback a { color: var(--mint); font-weight: 750; }
         .score-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 26px; }
         .final-score .btn { border-color: rgba(255, 253, 247, .35); background: rgba(255, 253, 247, .08); color: var(--surface); }
         .final-score .btn.primary { border-color: var(--mint); background: var(--mint); color: var(--teal); }
@@ -318,13 +320,6 @@
 
         .learner-line { margin: 14px 0 0; color: var(--muted); font-size: .8rem; }
         .learner-line button { padding: 0; border: 0; background: none; color: var(--teal); font: inherit; font-weight: 750; text-decoration: underline; cursor: pointer; }
-        dialog.gate { width: min(440px, calc(100% - 32px)); padding: 28px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); color: var(--text); }
-        dialog.gate::backdrop { background: rgba(23, 60, 59, .45); }
-        dialog.gate h2 { margin: 0 0 6px; font-size: 1.5rem; letter-spacing: -.04em; }
-        dialog.gate p { margin: 0 0 16px; color: var(--muted); font-size: .86rem; line-height: 1.55; }
-        dialog.gate label { display: block; margin: 12px 0 5px; font-size: .78rem; font-weight: 750; }
-        dialog.gate input[type="text"], dialog.gate input[type="email"] { width: 100%; padding: 11px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--page); color: var(--text); font: inherit; }
-        dialog.gate .gate-actions { display: flex; gap: 10px; margin-top: 20px; }
 
         [hidden] { display: none !important; }
 
@@ -352,6 +347,7 @@
         }
     </style>
     <link rel="stylesheet" href="site-footer.css">
+    <link rel="stylesheet" href="writers-lab-auth.css">
 </head>
 <body>
 <div class="page">
@@ -479,6 +475,7 @@
             <p class="score-points" id="final-score-points"></p>
             <h1 id="final-score-title" tabindex="-1"></h1>
             <p class="score-message" id="final-score-message"></p>
+            <p class="score-feedback">How was that block? Please <a href="writers-lab.html#feedback" target="_blank" rel="noopener">share your feedback</a>. It helps me make Writer’s Lab better.</p>
             <div class="score-actions">
                 <button type="button" class="btn primary" id="score-review">Review answers</button>
                 <button type="button" class="btn" id="score-retry">Try this block again</button>
@@ -499,22 +496,9 @@
     </div>
 </div>
 
-<dialog class="gate" id="learner-gate" aria-labelledby="gate-title">
-    <form method="dialog" id="learner-form">
-        <h2 id="gate-title">Before you start</h2>
-        <p>Enter your name and email to practice. They’re sent to Sneha, the Writer’s Lab author, along with when you start a block and your score when you finish it. Your answers stay in your browser. See the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> and <a href="terms.html" target="_blank" rel="noopener">Terms of Use</a>.</p>
-        <label for="gate-name">Name</label>
-        <input type="text" id="gate-name" required maxlength="100" autocomplete="name">
-        <label for="gate-email">Email</label>
-        <input type="email" id="gate-email" required maxlength="200" autocomplete="email">
-        <div class="gate-actions">
-            <button type="submit" class="btn primary">Start practicing</button>
-            <button type="button" class="btn" id="gate-cancel">Cancel</button>
-        </div>
-    </form>
-</dialog>
-
 <script src="writers-lab-data.js"></script>
+<script src="writers-lab-email.js"></script>
+<script src="writers-lab-auth.js"></script>
 <script>
 /* ---------- state ---------- */
 const store = {
@@ -634,8 +618,8 @@ function drawFreshSet() {
 /* ---------- learner identity and result reporting ---------- */
 const FORM_ENDPOINT = "https://api.web3forms.com/submit";
 const FORM_ACCESS_KEY = "1fe5d918-b0c0-4b81-a143-678c63850464";
-let learner = store.get("wl-learner", null);
-if (!isRecord(learner) || !learner.name || !learner.email) learner = null;
+let learner = WriterLabAuth.getSavedLearner();
+let learnerValidation = null;
 const reported = new Set();
 const failedReports = [];
 let retryingReports = false;
@@ -684,6 +668,8 @@ function reportEvent(event, details = {}) {
         event,
         name: learner.name,
         email: learner.email,
+        updates_opt_in: learner.updatesOptIn === true ? "Yes" : "No",
+        updates_choice_at: learner.updatesChoiceAt || "Not recorded",
         experience: exp,
         level,
         block: activePattern,
@@ -696,11 +682,19 @@ function reportEvent(event, details = {}) {
         updateReportStatus();
     });
 }
-let gateNext = null;
 function requireLearner(next) {
     if (learner) { next(); return; }
-    gateNext = next;
-    $("learner-gate").showModal();
+    if (!learnerValidation) {
+        learnerValidation = WriterLabAuth.open().finally(() => { learnerValidation = null; });
+    }
+    learnerValidation.then((entered) => {
+        if (!entered) return;
+        learner = entered;
+        renderLearnerLine();
+        next();
+    }).catch((error) => {
+        console.error("Writer’s Lab learner details could not be saved.", error);
+    });
 }
 function renderLearnerLine() {
     const line = $("learner-line");
@@ -709,11 +703,15 @@ function renderLearnerLine() {
     if (!learner) return;
     const change = el("button", "", "Change");
     change.type = "button";
-    change.addEventListener("click", () => {
-        $("gate-name").value = learner.name;
-        $("gate-email").value = learner.email;
-        gateNext = null;
-        $("learner-gate").showModal();
+    change.addEventListener("click", async () => {
+        const previous = learner;
+        const updated = await WriterLabAuth.open(previous);
+        if (!updated) return;
+        learner = updated;
+        renderLearnerLine();
+        if (previous.email !== updated.email || (previous.updatesOptIn === true) !== updated.updatesOptIn) {
+            reportEvent("Contact preference updated", previous.email !== updated.email ? { previous_email: previous.email } : {});
+        }
     });
     line.append(`Practicing as ${learner.name} · `, change);
 }
@@ -1414,19 +1412,6 @@ window.addEventListener("beforeunload", (event) => {
     if (!hasUnsavedChanges && !failedReports.length && !retryingReports && !activeReportSends) return;
     event.preventDefault();
     event.returnValue = "";
-});
-
-$("learner-form").addEventListener("submit", () => {
-    learner = { name: $("gate-name").value.trim(), email: $("gate-email").value.trim() };
-    store.set("wl-learner", learner);
-    renderLearnerLine();
-    const next = gateNext;
-    gateNext = null;
-    if (next) next();
-});
-$("gate-cancel").addEventListener("click", () => {
-    gateNext = null;
-    $("learner-gate").close();
 });
 
 window.addEventListener("popstate", applyRoute);
