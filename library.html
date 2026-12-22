@@ -23,7 +23,8 @@
         .header-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
         .header-nav a { padding: 10px 15px; border-radius: 999px; font-size: .77rem; font-weight: 800; text-decoration: none; }
         .header-nav a:hover { background: var(--paper); }
-        .library-hero { padding: clamp(32px, 5vw, 65px); border-radius: 26px; background: var(--ink); color: var(--paper); }
+        .library-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 320px); align-items: center; gap: clamp(24px, 4vw, 48px); padding: clamp(28px, 4vw, 48px) clamp(32px, 5vw, 60px); border-radius: 26px; background: var(--ink); color: var(--paper); }
+        .library-hero-art { display: block; width: 100%; max-width: 310px; height: auto; justify-self: center; filter: drop-shadow(0 16px 28px rgba(7, 25, 24, .45)); }
         .eyebrow { display: inline-flex; align-items: center; gap: 9px; font-size: .67rem; font-weight: 850; letter-spacing: .14em; text-transform: uppercase; }
         .eyebrow::before { width: 23px; height: 2px; background: var(--coral); content: ""; }
         .library-hero .eyebrow { color: var(--lime); }
@@ -105,6 +106,125 @@
             .bookcase-stage { padding: 14px 10px 20px; }
             .suggestions { margin-top: 40px; }
         }
+        .bookcase.is-open .library-door-toggle { visibility: hidden; }
+        @media (prefers-reduced-motion: no-preference) {
+            /* Doors open slightly when you hover a knob */
+            .bookcase.is-closed:has(.library-door-toggle:hover) .bookcase-door-left { transform: rotateY(-8deg); }
+            .bookcase.is-closed:has(.library-door-toggle:hover) .bookcase-door-right { transform: rotateY(8deg); }
+
+            /* Books arrive after the doors have started opening */
+            .bookcase.is-open .book {
+                transition-delay: calc(min(var(--book-index, 0), 12) * 60ms + 400ms);
+            }
+
+            /* Hero text rises in */
+            .library-hero > * { animation: rise .7s ease both; }
+            .library-hero h1 { animation-delay: .12s; }
+            .library-hero p { animation-delay: .24s; }
+            @keyframes rise { from { opacity: 0; translate: 0 18px; } }
+
+            /* Lower rows reveal on scroll, in supporting browsers */
+            @supports (animation-timeline: view()) {
+                .book-link {
+                    animation: rise linear both;
+                    animation-timeline: view();
+                    animation-range: entry 0% entry 45%;
+                }
+            }
+        }
+        /* 1. Twinkling fairy lights under the shelf sign */
+        .bookcase-crown { position: relative; }
+        .bookcase-crown::after {
+            content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 12px;
+            background: radial-gradient(circle, #fff3b0 0 2px, rgba(255,200,80,.55) 3px, transparent 6px) 0 0 / 34px 12px repeat-x;
+            pointer-events: none;
+        }
+
+        /* 2. Warm lamp glow when the doors open */
+        .bookcase-stage::before {
+            content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+            background: radial-gradient(ellipse at 50% 0, rgba(255,205,110,.55), transparent 65%);
+            transition: opacity 1.2s ease .4s;
+        }
+        .bookcase.is-open .bookcase-stage::before { opacity: 1; }
+
+        /* 3. Floating sparkles in the hero */
+        .library-hero { position: relative; overflow: hidden; }
+        .library-hero::after {
+            content: "✦  ·  ✧"; position: absolute; right: 350px; top: 14%;
+            color: var(--lime); font-size: 2rem; pointer-events: none;
+        }
+
+        /* 4. Shimmering "library" */
+        h1 em {
+            background: linear-gradient(100deg, #d3e963 35%, #fff 50%, #d3e963 65%) 0 0 / 250% 100%;
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+        }
+
+        /* 5. Books tilt toward the cursor */
+        .book-cover img { rotate: var(--axis, 0 1 0) var(--angle, 0deg); }
+
+        @media (prefers-reduced-motion: no-preference) {
+            .bookcase-crown::after { animation: twinkle 1.8s ease-in-out infinite alternate; }
+            .library-hero::after { animation: float 4s ease-in-out infinite alternate; }
+            h1 em { animation: shimmer 4s linear infinite; }
+        }
+        @keyframes twinkle { from { opacity: .45; } to { opacity: 1; } }
+        @keyframes float { to { translate: 0 -24px; rotate: 8deg; } }
+        @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+
+        /* Wood grain on the frame and shelf planks */
+        .bookcase { border-color: #5c3a28; }
+        .bookcase-crown, .book-cover {
+            border-bottom-color: #8b5e3c;
+        }
+        .bookcase-crown {
+            background: repeating-linear-gradient(90deg, transparent 0 23px, rgba(40,20,10,.18) 24px 26px, transparent 27px 41px),
+                linear-gradient(#986d4c, #6f4a34);
+        }
+
+        /* Brass nameplate */
+        .bookcase-crown h2 {
+            padding: 8px 18px; border-radius: 4px; color: #3d2a12;
+            background: linear-gradient(135deg, #f3dc95, #b8893b 55%, #e8c974);
+            box-shadow: 0 2px 5px rgba(0,0,0,.4), inset 0 0 0 1px #7a571f;
+        }
+
+        /* Shaded alcove behind each book */
+        .book-cover {
+            background: linear-gradient(rgba(60,35,20,.5), rgba(60,35,20,.15) 40%, #e9d8bd);
+        }
+
+        /* Solid wooden base */
+        .bookcase::after {
+            content: ""; display: block; height: 28px;
+            background: linear-gradient(#a87b56 0 6px, #6f4a34 6px 20px, #4a2f20 20px);
+        }
+
+        /* Suggest a book */
+        .suggest-book { position: relative; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 28px; align-items: center; margin-top: 55px; padding: 32px; border: 2px dashed rgba(23, 60, 59, .28); border-radius: 22px; background: repeating-linear-gradient(180deg, transparent 0 33px, rgba(23, 60, 59, .055) 33px 34px), var(--paper); box-shadow: 10px 12px 0 rgba(23, 60, 59, .1); transform: rotate(-.5deg); transition: transform .3s cubic-bezier(.22, .85, .36, 1), box-shadow .3s ease; }
+        .suggest-book:hover, .suggest-book:focus-within { transform: rotate(0deg) translateY(-2px); box-shadow: 14px 16px 0 rgba(23, 60, 59, .13); }
+        .suggest-book::before { content: ""; position: absolute; top: -6px; right: 34px; width: 26px; height: 42px; background: var(--coral); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%); box-shadow: 0 4px 8px rgba(23, 60, 59, .18); }
+        .suggest-stamp { display: inline-block; margin-bottom: 10px; padding: 4px 10px; border: 2px solid var(--ink); border-radius: 8px; background: var(--lime); font-size: .65rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; transform: rotate(-3deg); }
+        .suggest-book-copy h2 { margin: 6px 0 12px; font-size: clamp(1.8rem, 3.4vw, 2.5rem); font-weight: 800; letter-spacing: -.055em; line-height: 1.04; }
+        .suggest-book-copy h2 em { color: var(--coral); font-family: Georgia, serif; font-weight: 400; }
+        .suggest-book-copy p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.65; }
+        .suggest-book-form { display: grid; gap: 12px; }
+        .suggest-field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .suggest-field { display: grid; gap: 5px; }
+        .suggest-field label { font-size: .74rem; font-weight: 850; letter-spacing: .02em; }
+        .suggest-field label span { color: var(--muted); font-weight: 600; }
+        .suggest-field input { width: 100%; padding: 11px 13px; border: 1.5px solid var(--line); border-radius: 12px; background: #fffefa; color: var(--ink); font: inherit; font-size: .86rem; }
+        .suggest-field input:focus { outline: 3px solid rgba(244, 126, 99, .32); border-color: var(--coral); }
+        .suggest-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 4px; }
+        .suggest-submit { min-height: 44px; padding: 11px 22px; border: 2px solid var(--ink); border-radius: 999px; background: var(--lime); color: var(--ink); font: inherit; font-size: .82rem; font-weight: 900; cursor: pointer; box-shadow: 3px 4px 0 var(--ink); transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
+        .suggest-submit:hover { transform: translate(-2px, -2px); box-shadow: 5px 6px 0 var(--ink); background: #dff279; }
+        .suggest-submit:active { transform: translate(2px, 2px); box-shadow: 1px 2px 0 var(--ink); }
+        .suggest-submit:disabled { cursor: wait; opacity: .65; transform: none; box-shadow: 2px 2px 0 var(--ink); }
+        .suggest-note { margin: 0; color: var(--muted); font-size: .73rem; line-height: 1.4; }
+        .suggest-status { margin: 0; min-height: 1.3em; color: var(--ink); font-size: .8rem; font-weight: 800; }
+        @media (max-width: 860px) { .library-hero { grid-template-columns: 1fr; } .library-hero-art { max-width: 210px; } .suggest-book { grid-template-columns: 1fr; gap: 20px; padding: 24px; transform: none; } }
+        @media (max-width: 680px) { .suggest-field-row { grid-template-columns: 1fr; } }
     </style>
     <link rel="stylesheet" href="site-footer.css">
 </head>
@@ -121,19 +241,22 @@
     </header>
     <main id="main">
         <section class="library-hero" aria-labelledby="library-title">
-            <span class="eyebrow">Come on in</span>
-            <h1 id="library-title">Sneha’s virtual <em>library.</em></h1>
-            <p>Welcome to my bookish world! Honestly, this is just the trailer—there are so many books I can’t quite remember yet. I’ll keep adding them as they come back to me.</p>
+            <div class="library-hero-copy">
+                <span class="eyebrow">Come on in</span>
+                <h1 id="library-title">Sneha’s virtual <em>library.</em></h1>
+                <p>Welcome to my bookish world! Honestly, this is just the trailer—there are so many books I can’t quite remember yet. I’ll keep adding them as they come back to me.</p>
+            </div>
+            <img class="library-hero-art" src="ui-elements/book.png" alt="Illustration of Sneha sitting on a stack of books while reading" width="540" height="720">
         </section>
         <section id="my-shelf" aria-labelledby="my-shelf-title">
             <p id="library-fallback">The book list could not be loaded. Enable JavaScript or reload this page.</p>
             <div class="bookcase is-closed" id="library-bookcase">
                 <div class="bookcase-crown">
                     <h2 id="my-shelf-title">Welcome to my bookland</h2>
-                    <button class="library-door-action" id="library-door-action" type="button" aria-expanded="true" aria-controls="personal-books" hidden>Close shelf</button>
+                    <button class="library-door-action" id="library-door-action" type="button" aria-expanded="false" aria-controls="personal-books" hidden>Close shelf</button>
                 </div>
                 <div class="bookcase-stage">
-                    <div class="bookcase-doors" id="bookcase-doors" aria-hidden="true">
+                    <div class="bookcase-doors" id="bookcase-doors">
                         <div class="bookcase-door bookcase-door-left">
                             <button class="library-door-toggle" id="library-door-toggle" type="button" aria-label="Open library doors" aria-expanded="false" aria-controls="personal-books" disabled></button>
                         </div>
@@ -155,6 +278,37 @@
             </summary>
             <ul class="shelf" id="suggested-books" aria-label="To-be-read books and suggestions"></ul>
         </details>
+        <section class="suggest-book" id="suggest-book" aria-labelledby="suggest-book-title">
+            <div class="suggest-book-copy">
+                <span class="suggest-stamp">Book drop</span>
+                <h2 id="suggest-book-title">Slip a book into my <em>return slot.</em></h2>
+                <p>I’m always one recommendation away from ignoring my current TBR pile. Drop a title below—it lands straight in my inbox.</p>
+            </div>
+            <form class="suggest-book-form" id="suggest-book-form" action="https://api.web3forms.com/submit" method="POST">
+                <input type="hidden" name="access_key" value="1fe5d918-b0c0-4b81-a143-678c63850464">
+                <input type="hidden" name="subject" value="Virtual Library Book Suggestion">
+                <input type="checkbox" name="botcheck" tabindex="-1" aria-hidden="true" style="display: none;">
+                <div class="suggest-field-row">
+                    <div class="suggest-field">
+                        <label for="suggest-book-name">Book title</label>
+                        <input id="suggest-book-name" name="book_title" required maxlength="200" placeholder="Piranesi">
+                    </div>
+                    <div class="suggest-field">
+                        <label for="suggest-book-author">Author</label>
+                        <input id="suggest-book-author" name="book_author" required maxlength="200" placeholder="Susanna Clarke">
+                    </div>
+                </div>
+                <div class="suggest-field">
+                    <label for="suggest-book-reason">Quick note &amp; your name <span>(optional)</span></label>
+                    <input id="suggest-book-reason" name="message" maxlength="500" placeholder="“Weird, cozy, unforgettable” — Maya">
+                </div>
+                <div class="suggest-actions">
+                    <button class="suggest-submit" type="submit">Drop it in ↗</button>
+                    <p class="suggest-note">Goes straight to pingme@snehapandey.com via Web3Forms.</p>
+                </div>
+                <p class="suggest-status" id="suggest-book-status" role="status" aria-live="polite"></p>
+            </form>
+        </section>
         <p class="library-note">Book covers are provided by <a href="https://openlibrary.org/" target="_blank" rel="noopener noreferrer">Open Library</a>. Available editions and covers may differ.</p>
     </main>
     <footer class="sp-footer">
@@ -168,5 +322,77 @@
 </div>
 <script src="library-books.js"></script>
 <script src="library.js"></script>
+<script>
+(() => {
+    const stage = document.querySelector(".bookcase-stage");
+    document.addEventListener("click", (e) => {
+        if (!e.target.closest("#library-door-action, .library-door-toggle")) return;
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const from = stage.offsetHeight;
+        requestAnimationFrame(() => {
+            const to = stage.offsetHeight;
+            stage.animate(
+                [{ height: `${from}px`, maxHeight: "none" },
+                 { height: `${to}px`, maxHeight: "none" }],
+                { duration: 900, easing: "cubic-bezier(.22,.85,.36,1)" }
+            );
+        });
+    }, true);
+})();
+</script>
+<script>
+if (matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) {
+    document.addEventListener("pointermove", (e) => {
+        const cover = e.target.closest(".book-cover");
+        document.querySelectorAll(".book-cover img").forEach((img) => {
+            if (img.parentElement !== cover) return img.style.removeProperty("--angle");
+            const r = cover.getBoundingClientRect();
+            const x = (e.clientX - r.left) / r.width - 0.5;
+            img.style.setProperty("--angle", `${x * 30}deg`);
+        });
+    });
+}
+</script>
+<script>
+(() => {
+    const form = document.getElementById("suggest-book-form");
+    const status = document.getElementById("suggest-book-status");
+    if (!form || !status) return;
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const submitButton = form.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        status.textContent = "Sending your book suggestion…";
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 15000);
+        try {
+            const data = Object.fromEntries(new FormData(form));
+            data.subject = `Book suggestion: ${data.book_title} by ${data.book_author}`;
+            const response = await fetch(form.action, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                },
+                body: JSON.stringify(data),
+                signal: controller.signal
+            });
+            const result = await response.json();
+            if (!response.ok || result.success !== true) {
+                throw new Error(result.message || result.body?.message || "The suggestion service rejected the submission.");
+            }
+            form.reset();
+            status.textContent = "Thanks! Your book suggestion has been sent to Sneha.";
+        } catch (error) {
+            console.error("Book suggestion could not be submitted.", error);
+            status.textContent = "We couldn’t confirm delivery. Please try again in a moment.";
+        } finally {
+            clearTimeout(timeout);
+            submitButton.disabled = false;
+        }
+    });
+})();
+</script>
 </body>
 </html>
